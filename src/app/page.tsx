@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { AppHeader } from "@/components/app-header";
 import { getCurrentMembership } from "@/lib/team";
@@ -29,7 +30,7 @@ async function HomeContent() {
   }
 
   const { athlete, role } = membership;
-  const [{ data: tests }, { data: restriction }, { count: clipCount }] = await Promise.all([
+  const [{ data: tests }, { data: restriction }, { data: recentClips }] = await Promise.all([
     supabase
       .from("speed_tests")
       .select("test, seconds, date")
@@ -37,7 +38,13 @@ async function HomeContent() {
       .order("date", { ascending: false })
       .limit(20),
     supabase.rpc("coach_restriction", { p_athlete: athlete.id }),
-    supabase.from("clips").select("id", { count: "exact", head: true }).eq("athlete_id", athlete.id),
+    supabase
+      .from("clips")
+      .select("id, drill, recorded_on")
+      .eq("athlete_id", athlete.id)
+      .order("recorded_on", { ascending: false })
+      .order("created_at", { ascending: false })
+      .limit(5),
   ]);
 
   // Latest result per test
@@ -75,9 +82,24 @@ async function HomeContent() {
           <h2 className="mb-3 text-lg font-semibold">
             {role === "coach" ? "Clips to review" : "Clips"}
           </h2>
-          <p className="text-sm text-neutral-500">
-            {clipCount ?? 0} clip{clipCount === 1 ? "" : "s"}. Upload, playback and comments arrive in the next step.
-          </p>
+          {recentClips && recentClips.length > 0 ? (
+            <ul className="divide-y divide-neutral-200 dark:divide-neutral-800">
+              {recentClips.map((c) => (
+                <li key={c.id}>
+                  <Link href={`/clips/${c.id}`} className="block py-2">
+                    {c.drill ?? "Clip"} <span className="text-sm text-neutral-500">· {c.recorded_on}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-neutral-500">
+              {role === "coach" ? "Nothing shared for review yet." : "No clips yet."}
+            </p>
+          )}
+          <Link href="/clips" className="mt-2 inline-block text-sm underline">
+            {role === "coach" ? "All clips to review" : "All clips"}
+          </Link>
         </section>
       </main>
     </>

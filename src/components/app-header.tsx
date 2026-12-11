@@ -10,6 +10,7 @@ export function AppHeader({ athleteName, role }: { athleteName: string; role: Ro
           {athleteName}
         </Link>
         <nav className="flex items-center gap-4 text-sm">
+          <Link href="/clips">{role === "coach" ? "Review" : "Clips"}</Link>
           {role === "admin" ? <Link href="/team">Team</Link> : null}
           <span className="text-neutral-500">{ROLE_LABEL[role]}</span>
           <form action="/auth/signout" method="post">
