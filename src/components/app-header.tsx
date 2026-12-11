@@ -9,7 +9,8 @@ export function AppHeader({ athleteName, role }: { athleteName: string; role: Ro
         <Link href="/" className="font-semibold">
           {athleteName}
         </Link>
-        <nav className="flex items-center gap-4 text-sm">
+        <nav className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1 text-sm">
+          <Link href="/profile">Profile</Link>
           <Link href="/clips">{role === "coach" ? "Review" : "Clips"}</Link>
           {role === "admin" ? <Link href="/team">Team</Link> : null}
           <span className="text-neutral-500">{ROLE_LABEL[role]}</span>
