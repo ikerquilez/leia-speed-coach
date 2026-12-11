@@ -288,9 +288,14 @@ create policy ptnotes_delete on public.pt_notes for delete to authenticated
 -- --------------------------------------------------------------- storage
 -- Private bucket. Object names are '<athlete_id>/<file>'.
 
-insert into storage.buckets (id, name, public)
-values ('clips', 'clips', false)
-on conflict (id) do nothing;
+-- Phone clips: up to 2 GB each, video types only. The project-wide upload
+-- limit (Storage settings) must also be raised to at least this on Pro.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('clips', 'clips', false, 2147483648, array['video/mp4', 'video/quicktime', 'video/webm'])
+on conflict (id) do update
+  set public = false,
+      file_size_limit = excluded.file_size_limit,
+      allowed_mime_types = excluded.allowed_mime_types;
 
 create policy clips_storage_select on storage.objects for select to authenticated
   using (
