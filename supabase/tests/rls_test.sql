@@ -1,0 +1,79 @@
+-- Role-access checks. Runs against a plain Postgres with auth/storage stubs
+-- (see scripts/test-rls.sh). Raises an exception on the first failed check.
+\set ON_ERROR_STOP 1
+insert into auth.users values
+  ('00000000-0000-0000-0000-00000000000a', 'iker@example.com'),
+  ('00000000-0000-0000-0000-00000000000b', 'pt@example.com'),
+  ('00000000-0000-0000-0000-00000000000c', 'coach@example.com'),
+  ('00000000-0000-0000-0000-00000000000d', 'stranger@example.com');
+
+\i supabase/bootstrap.sql
+update public.invites set email = 'iker@example.com';
+
+create function pg_temp.as_user(p_id text, p_email text) returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claim.sub', p_id, false);
+  perform set_config('request.jwt.claim.email', p_email, false);
+end $$;
+
+create function pg_temp.check(p_ok boolean, p_what text) returns void language plpgsql as $$
+begin
+  if not coalesce(p_ok, false) then raise exception 'FAILED: %', p_what; end if;
+  raise notice 'ok: %', p_what;
+end $$;
+
+set role authenticated;
+
+-- admin accepts bootstrap invite, invites PT and coach
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a', 'iker@example.com');
+select pg_temp.check(public.accept_invites() = 1, 'admin accepts bootstrap invite');
+select pg_temp.check((select count(*) from public.athletes) = 1, 'admin sees Leia');
+insert into public.invites (athlete_id, email, role) select id, 'pt@example.com', 'pt' from public.athletes;
+insert into public.invites (athlete_id, email, role) select id, 'coach@example.com', 'coach' from public.athletes;
+
+insert into public.clips (athlete_id, storage_path, drill, shared_with_coach)
+  select id, id || '/shared.mp4', 'A-skip', true from public.athletes;
+insert into public.clips (athlete_id, storage_path, drill, shared_with_coach)
+  select id, id || '/private.mp4', 'Game', false from public.athletes;
+insert into storage.objects (bucket_id, name) select 'clips', storage_path from public.clips;
+insert into public.checkins (athlete_id, back_pain) select id, 2 from public.athletes;
+insert into public.pt_notes (athlete_id, note, restrictions, share_restrictions_with_coach)
+  select id, 'Private PT detail', 'No max-effort sprints until Jan 15', true from public.athletes;
+insert into public.speed_tests (athlete_id, test, seconds) select id, '20m', 3.42 from public.athletes;
+
+-- PT
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b', 'pt@example.com');
+select pg_temp.check(public.accept_invites() = 1, 'PT accepts invite');
+select pg_temp.check((select count(*) from public.clips) = 2, 'PT sees all clips');
+select pg_temp.check((select count(*) from public.pt_notes) = 1, 'PT sees PT notes');
+select pg_temp.check((select count(*) from public.checkins) = 1, 'PT sees check-ins');
+select pg_temp.check((select count(*) from public.invites) = 0, 'PT cannot see invites');
+
+-- coach
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c', 'coach@example.com');
+select pg_temp.check(public.accept_invites() = 1, 'coach accepts invite');
+select pg_temp.check((select count(*) from public.clips) = 1, 'coach sees only the shared clip');
+select pg_temp.check((select count(*) from storage.objects) = 1, 'coach can open only the shared video file');
+select pg_temp.check((select count(*) from public.pt_notes) = 0, 'coach cannot read PT notes');
+select pg_temp.check((select count(*) from public.checkins) = 0, 'coach cannot read check-ins');
+select pg_temp.check((select count(*) from public.sessions) = 0, 'coach cannot read sessions');
+select pg_temp.check((select count(*) from public.speed_tests) = 1, 'coach sees speed tests');
+select pg_temp.check(public.coach_restriction((select id from public.athletes)) = 'No max-effort sprints until Jan 15', 'coach sees shared restriction line');
+insert into public.clip_comments (clip_id, at_seconds, body) select id, 1.5, 'Drive the knee' from public.clips;
+select pg_temp.check((select count(*) from public.clip_comments) = 1, 'coach comments on shared clip');
+update public.clips set shared_with_coach = true;
+reset role;
+select pg_temp.check((select count(*) from public.clips where shared_with_coach) = 1, 'coach cannot share clips to himself');
+set role authenticated;
+select pg_temp.check(not exists (select 1 from public.clips where drill = 'Game'), 'private clip still hidden from coach');
+
+-- stranger signed in with no invite sees nothing
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000d', 'stranger@example.com');
+select pg_temp.check(public.accept_invites() = 0, 'stranger has no invite');
+select pg_temp.check((select count(*) from public.athletes) = 0, 'stranger sees no athlete');
+select pg_temp.check((select count(*) from public.clips) = 0, 'stranger sees no clips');
+select pg_temp.check((select count(*) from storage.objects) = 0, 'stranger opens no video');
+select pg_temp.check(public.coach_restriction((select id from public.athletes limit 1)) is null, 'stranger gets no restriction');
+
+reset role;
+select 'ALL RLS CHECKS PASSED';
