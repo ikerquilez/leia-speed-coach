@@ -4,7 +4,7 @@
 
 with leia as (
   insert into public.athletes (name, sport, primary_event, goals)
-  values ('Leia Quilez', null, null, 'Faster acceleration and top speed; protect the lower back')
+  values ('Leia Quilez', 'Soccer', null, 'Faster acceleration and top speed; protect the lower back')
   returning id
 )
 insert into public.invites (athlete_id, email, role, display_name)

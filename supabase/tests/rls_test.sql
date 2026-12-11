@@ -40,6 +40,12 @@ insert into public.checkins (athlete_id, back_pain) select id, 2 from public.ath
 insert into public.pt_notes (athlete_id, note, restrictions, share_restrictions_with_coach)
   select id, 'Private PT detail', 'No max-effort sprints until Jan 15', true from public.athletes;
 insert into public.speed_tests (athlete_id, test, seconds) select id, '20m', 3.42 from public.athletes;
+insert into public.findings (athlete_id, title, source, body) select id, 'Lower back pain on extension', 'pt_evaluation', 'Private clinical detail' from public.athletes;
+insert into public.findings (athlete_id, title, source, shared_with_coach) select id, 'Overstriding at top speed', 'coach_assessment', true from public.athletes;
+insert into public.attachments (athlete_id, storage_path, file_name) select id, id || '/eval.pdf', 'PT evaluation.pdf' from public.athletes;
+insert into public.attachments (athlete_id, storage_path, file_name, shared_with_coach) select id, id || '/plan.pdf', 'Return to run plan.pdf', true from public.athletes;
+insert into storage.objects (bucket_id, name) select 'documents', storage_path from public.attachments;
+select pg_temp.check((select count(*) from public.findings) = 2, 'admin sees all findings');
 
 -- PT
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000b', 'pt@example.com');
@@ -48,12 +54,23 @@ select pg_temp.check((select count(*) from public.clips) = 2, 'PT sees all clips
 select pg_temp.check((select count(*) from public.pt_notes) = 1, 'PT sees PT notes');
 select pg_temp.check((select count(*) from public.checkins) = 1, 'PT sees check-ins');
 select pg_temp.check((select count(*) from public.invites) = 0, 'PT cannot see invites');
+select pg_temp.check((select count(*) from public.findings) = 2, 'PT sees all findings');
+insert into public.findings (athlete_id, title) select id, 'PT follow-up' from public.athletes;
+select pg_temp.check((select count(*) from public.findings) = 3, 'PT adds a finding');
 
 -- coach
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000c', 'coach@example.com');
 select pg_temp.check(public.accept_invites() = 1, 'coach accepts invite');
 select pg_temp.check((select count(*) from public.clips) = 1, 'coach sees only the shared clip');
-select pg_temp.check((select count(*) from storage.objects) = 1, 'coach can open only the shared video file');
+select pg_temp.check((select count(*) from storage.objects where bucket_id = 'clips') = 1, 'coach can open only the shared video file');
+select pg_temp.check((select count(*) from public.findings) = 1, 'coach sees only the shared finding');
+select pg_temp.check((select count(*) from public.attachments) = 1, 'coach sees only the shared attachment');
+select pg_temp.check((select count(*) from storage.objects where bucket_id = 'documents') = 1, 'coach opens only the shared document');
+do $$ begin
+  insert into public.findings (athlete_id, title) select id, 'coach note' from public.athletes;
+  raise exception 'FAILED: coach could add a finding';
+exception when insufficient_privilege then raise notice 'ok: coach cannot add findings';
+end $$;
 select pg_temp.check((select count(*) from public.pt_notes) = 0, 'coach cannot read PT notes');
 select pg_temp.check((select count(*) from public.checkins) = 0, 'coach cannot read check-ins');
 select pg_temp.check((select count(*) from public.sessions) = 0, 'coach cannot read sessions');
@@ -76,7 +93,8 @@ select pg_temp.as_user('00000000-0000-0000-0000-00000000000d', 'stranger@example
 select pg_temp.check(public.accept_invites() = 0, 'stranger has no invite');
 select pg_temp.check((select count(*) from public.athletes) = 0, 'stranger sees no athlete');
 select pg_temp.check((select count(*) from public.clips) = 0, 'stranger sees no clips');
-select pg_temp.check((select count(*) from storage.objects) = 0, 'stranger opens no video');
+select pg_temp.check((select count(*) from storage.objects) = 0, 'stranger opens no video or document');
+select pg_temp.check((select count(*) from public.findings) = 0, 'stranger sees no findings');
 select pg_temp.check(public.coach_restriction(:'leia_id') is null, 'stranger gets no restriction');
 select pg_temp.check((select count(*) from public.team_directory(:'leia_id')) = 0, 'stranger sees no team names');
 
