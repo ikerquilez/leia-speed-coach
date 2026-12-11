@@ -5,6 +5,7 @@ import { AppHeader } from "@/components/app-header";
 import { getCurrentMembership } from "@/lib/team";
 import { ANGLE_LABEL, type Clip } from "@/lib/clips";
 import { ROLE_LABEL, type Role } from "@/lib/roles";
+import { ChevronLeft } from "@/components/icons";
 import { deleteClip, setShared } from "../actions";
 import { ClipReview, type ReviewComment } from "./clip-review";
 
@@ -52,13 +53,13 @@ async function ClipContent({ params }: { params: PageProps<"/clips/[id]">["param
   return (
     <>
       <AppHeader athleteName={athlete.name} role={role} />
-      <main className="mx-auto w-full max-w-3xl flex-1 space-y-4 p-4">
+      <main className="page space-y-4">
         <div>
-          <Link href="/clips" className="text-sm text-neutral-500 underline">
-            ← {role === "coach" ? "Clips to review" : "All clips"}
+          <Link href="/clips" className="-ml-1 inline-flex items-center gap-1 text-sm font-medium text-muted hover:text-foreground">
+            <ChevronLeft className="size-4" /> {role === "coach" ? "Clips to review" : "All clips"}
           </Link>
-          <h1 className="mt-2 text-lg font-semibold">{clip.drill ?? "Clip"}</h1>
-          <p className="text-sm text-neutral-500">
+          <h1 className="page-title mt-1">{clip.drill ?? "Clip"}</h1>
+          <p className="text-sm text-muted">
             {clip.recorded_on}
             {clip.camera_angle ? ` · ${ANGLE_LABEL[clip.camera_angle]}` : ""}
           </p>
@@ -74,21 +75,21 @@ async function ClipContent({ params }: { params: PageProps<"/clips/[id]">["param
             canModerate={role === "admin"}
           />
         ) : (
-          <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">The video file couldn&apos;t be loaded.</p>
+          <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-200">The video file couldn&apos;t be loaded.</p>
         )}
 
         {role === "admin" ? (
-          <section className="flex flex-wrap items-center gap-3 border-t border-neutral-200 pt-4 dark:border-neutral-800">
+          <section className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
             <form action={setShared}>
               <input type="hidden" name="clip_id" value={clip.id} />
               <input type="hidden" name="shared" value={String(!clip.shared_with_coach)} />
-              <button className="rounded-md border border-neutral-300 px-3 py-1.5 text-sm dark:border-neutral-700">
+              <button className="btn-secondary">
                 {clip.shared_with_coach ? "Stop sharing with coach" : "Share with coach"}
               </button>
             </form>
             <form action={deleteClip}>
               <input type="hidden" name="clip_id" value={clip.id} />
-              <button className="text-sm text-red-600 underline">Delete clip</button>
+              <button className="link-danger min-h-11 text-sm">Delete clip</button>
             </form>
           </section>
         ) : null}
@@ -99,7 +100,7 @@ async function ClipContent({ params }: { params: PageProps<"/clips/[id]">["param
 
 export default function ClipPage(props: PageProps<"/clips/[id]">) {
   return (
-    <Suspense fallback={<p className="p-6 text-sm text-neutral-500">Loading…</p>}>
+    <Suspense fallback={<p className="p-6 text-sm text-muted">Loading…</p>}>
       <ClipContent params={props.params} />
     </Suspense>
   );

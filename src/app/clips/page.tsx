@@ -3,6 +3,7 @@ import Link from "next/link";
 import { AppHeader } from "@/components/app-header";
 import { getCurrentMembership } from "@/lib/team";
 import { ANGLE_LABEL, type Clip } from "@/lib/clips";
+import { ChatIcon, ChevronRight, ClipsIcon, UploadIcon } from "@/components/icons";
 
 export const metadata = { title: "Clips" };
 
@@ -22,40 +23,47 @@ async function ClipsContent() {
   return (
     <>
       <AppHeader athleteName={athlete.name} role={role} />
-      <main className="mx-auto w-full max-w-3xl flex-1 space-y-4 p-4">
-        <div className="flex items-center justify-between">
-          <h1 className="text-lg font-semibold">{role === "coach" ? "Clips to review" : "Clips"}</h1>
+      <main className="page space-y-4">
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <p className="eyebrow">{clips.length} clip{clips.length === 1 ? "" : "s"}</p>
+            <h1 className="page-title">{role === "coach" ? "Clips to review" : "Clips"}</h1>
+          </div>
           {role !== "coach" ? (
-            <Link href="/clips/new" className="rounded-md bg-neutral-900 px-3 py-2 text-sm font-medium text-white dark:bg-white dark:text-neutral-900">
-              Upload
+            <Link href="/clips/new" className="btn-primary">
+              <UploadIcon className="size-5" /> Upload
             </Link>
           ) : null}
         </div>
         {clips.length === 0 ? (
-          <p className="text-sm text-neutral-500">
-            {role === "coach" ? "Nothing shared for review yet." : "No clips yet."}
+          <p className="card text-sm text-muted">
+            {role === "coach" ? "Nothing shared for review yet." : "No clips yet. Film a rep and upload it here."}
           </p>
         ) : (
-          <ul className="divide-y divide-neutral-200 dark:divide-neutral-800">
+          <ul className="card divide-y divide-line p-0">
             {clips.map((c) => {
               const comments = c.clip_comments?.[0]?.count ?? 0;
               return (
                 <li key={c.id}>
-                  <Link href={`/clips/${c.id}`} className="flex items-center justify-between gap-3 py-3">
-                    <span>
-                      <span className="font-medium">{c.drill ?? "Clip"}</span>
-                      <span className="text-sm text-neutral-500">
-                        {" "}
-                        · {c.recorded_on}
+                  <Link href={`/clips/${c.id}`} className="flex min-h-16 items-center gap-3 px-4 py-3 hover:bg-surface-2">
+                    <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
+                      <ClipsIcon className="size-5" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium">{c.drill ?? "Clip"}</span>
+                      <span className="block text-xs text-muted">
+                        {c.recorded_on}
                         {c.camera_angle ? ` · ${ANGLE_LABEL[c.camera_angle]}` : ""}
                       </span>
-                    </span>
-                    <span className="flex shrink-0 items-center gap-2 text-xs text-neutral-500">
                       {role !== "coach" && c.shared_with_coach ? (
-                        <span className="rounded bg-blue-100 px-2 py-0.5 text-blue-800">Shared with coach</span>
+                        <span className="chip-shared mt-1">Shared with coach</span>
                       ) : null}
-                      {comments} comment{comments === 1 ? "" : "s"}
                     </span>
+                    <span className="flex shrink-0 items-center gap-1 text-xs text-muted" aria-label={`${comments} comments`}>
+                      <ChatIcon className="size-4" />
+                      {comments}
+                    </span>
+                    <ChevronRight className="size-5 shrink-0 text-muted" />
                   </Link>
                 </li>
               );
@@ -69,7 +77,7 @@ async function ClipsContent() {
 
 export default function ClipsPage() {
   return (
-    <Suspense fallback={<p className="p-6 text-sm text-neutral-500">Loading…</p>}>
+    <Suspense fallback={<p className="p-6 text-sm text-muted">Loading…</p>}>
       <ClipsContent />
     </Suspense>
   );

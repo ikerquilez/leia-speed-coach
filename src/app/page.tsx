@@ -2,6 +2,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AppHeader } from "@/components/app-header";
 import { getCurrentMembership } from "@/lib/team";
+import { COACHES, initials } from "@/lib/coaches";
+import { ChevronRight, ClipsIcon, UploadIcon } from "@/components/icons";
 
 const TEST_LABEL: Record<string, string> = {
   "10m": "10 m",
@@ -16,12 +18,12 @@ async function HomeContent() {
   if (!membership) {
     return (
       <main className="mx-auto max-w-sm flex-1 p-6">
-        <h1 className="text-xl font-semibold">You&apos;re signed in</h1>
-        <p className="mt-2 text-sm text-neutral-500">
+        <h1 className="page-title">You&apos;re signed in</h1>
+        <p className="mt-2 text-sm text-muted">
           Your account isn&apos;t linked to an athlete yet. Ask Iker to invite this email address.
         </p>
         <form action="/auth/signout" method="post" className="mt-4">
-          <button type="submit" className="text-sm underline">
+          <button type="submit" className="btn-secondary">
             Sign out
           </button>
         </form>
@@ -51,27 +53,42 @@ async function HomeContent() {
   const latest = new Map<string, { seconds: number; date: string }>();
   for (const t of tests ?? []) if (!latest.has(t.test)) latest.set(t.test, t);
 
+  const first = athlete.name.split(" ")[0];
+
   return (
     <>
       <AppHeader athleteName={athlete.name} role={role} />
-      <main className="mx-auto w-full max-w-3xl flex-1 space-y-8 p-4">
+      <main className="page space-y-8">
+        <div>
+          <p className="eyebrow">{role === "coach" ? "Coach view" : "Dashboard"}</p>
+          <h1 className="page-title">{role === "coach" ? `Reviewing ${first}` : `${first}'s progress`}</h1>
+        </div>
+
         {restriction ? (
-          <section className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-            <strong>Current restriction:</strong> {restriction as string}
+          <section className="flex gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
+            <span aria-hidden="true" className="text-lg leading-none">⚠︎</span>
+            <p>
+              <strong className="block">Current restriction</strong>
+              {restriction as string}
+            </p>
           </section>
         ) : null}
 
         <section>
-          <h2 className="mb-3 text-lg font-semibold">Latest speed tests</h2>
+          <h2 className="section-title mb-3">Latest speed tests</h2>
           {latest.size === 0 ? (
-            <p className="text-sm text-neutral-500">No tests logged yet.</p>
+            <p className="card text-sm text-muted">No tests logged yet.</p>
           ) : (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {[...latest].map(([test, t]) => (
-                <div key={test} className="rounded-md border border-neutral-200 p-3 dark:border-neutral-800">
-                  <div className="text-xs text-neutral-500">{TEST_LABEL[test] ?? test}</div>
-                  <div className="text-2xl font-semibold tabular-nums">{Number(t.seconds).toFixed(2)} s</div>
-                  <div className="text-xs text-neutral-500">{t.date}</div>
+                <div key={test} className="card relative overflow-hidden">
+                  <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1 bg-accent" />
+                  <div className="text-xs font-semibold tracking-wide text-muted uppercase">{TEST_LABEL[test] ?? test}</div>
+                  <div className="mt-1 font-display text-4xl leading-none font-bold tabular-nums">
+                    {Number(t.seconds).toFixed(2)}
+                    <span className="ml-0.5 text-lg text-muted">s</span>
+                  </div>
+                  <div className="mt-1 text-xs text-muted">{t.date}</div>
                 </div>
               ))}
             </div>
@@ -79,27 +96,63 @@ async function HomeContent() {
         </section>
 
         <section>
-          <h2 className="mb-3 text-lg font-semibold">
-            {role === "coach" ? "Clips to review" : "Clips"}
-          </h2>
+          <div className="mb-3 flex items-end justify-between gap-3">
+            <h2 className="section-title">{role === "coach" ? "Clips to review" : "Recent clips"}</h2>
+            <Link href="/clips" className="link text-sm">
+              See all
+            </Link>
+          </div>
           {recentClips && recentClips.length > 0 ? (
-            <ul className="divide-y divide-neutral-200 dark:divide-neutral-800">
+            <ul className="card divide-y divide-line p-0">
               {recentClips.map((c) => (
                 <li key={c.id}>
-                  <Link href={`/clips/${c.id}`} className="block py-2">
-                    {c.drill ?? "Clip"} <span className="text-sm text-neutral-500">· {c.recorded_on}</span>
+                  <Link href={`/clips/${c.id}`} className="flex min-h-14 items-center gap-3 px-4 py-3 hover:bg-surface-2">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
+                      <ClipsIcon className="size-5" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium">{c.drill ?? "Clip"}</span>
+                      <span className="block text-xs text-muted">{c.recorded_on}</span>
+                    </span>
+                    <ChevronRight className="size-5 text-muted" />
                   </Link>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-neutral-500">
+            <p className="card text-sm text-muted">
               {role === "coach" ? "Nothing shared for review yet." : "No clips yet."}
             </p>
           )}
-          <Link href="/clips" className="mt-2 inline-block text-sm underline">
-            {role === "coach" ? "All clips to review" : "All clips"}
-          </Link>
+          {role !== "coach" ? (
+            <Link href="/clips/new" className="btn-primary mt-3 w-full sm:w-auto">
+              <UploadIcon className="size-5" /> Upload a clip
+            </Link>
+          ) : null}
+        </section>
+
+        <section>
+          <div className="mb-3 flex items-end justify-between gap-3">
+            <h2 className="section-title">Coaches</h2>
+            <Link href="/coaches" className="link text-sm">
+              About them
+            </Link>
+          </div>
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {COACHES.map((c) => (
+              <li key={c.slug}>
+                <Link href="/coaches" className="card flex items-center gap-3 hover:bg-surface-2">
+                  <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-ink font-display text-lg font-bold text-accent">
+                    {c.monogram ?? initials(c.name)}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block font-medium leading-snug">{c.name}</span>
+                    <span className="block text-xs text-muted">{c.role}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </section>
       </main>
     </>
@@ -108,7 +161,7 @@ async function HomeContent() {
 
 export default function HomePage() {
   return (
-    <Suspense fallback={<p className="p-6 text-sm text-neutral-500">Loading…</p>}>
+    <Suspense fallback={<p className="p-6 text-sm text-muted">Loading…</p>}>
       <HomeContent />
     </Suspense>
   );

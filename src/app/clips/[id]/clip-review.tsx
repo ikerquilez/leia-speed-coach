@@ -51,7 +51,8 @@ export function ClipReview({
     if (!v) return;
     v.currentTime = t;
     v.pause();
-    v.scrollIntoView({ behavior: "smooth", block: "center" });
+    const r = v.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > window.innerHeight) v.scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
   function submit(e: React.FormEvent) {
@@ -64,89 +65,103 @@ export function ClipReview({
   }
 
   const sorted = [...comments].sort((a, b) => (a.at_seconds ?? -1) - (b.at_seconds ?? -1));
-  const btn = "rounded-md border border-neutral-300 px-3 py-1.5 text-sm dark:border-neutral-700";
+  const seg = "min-h-10 flex-1 rounded-lg px-3 text-sm font-semibold transition-colors sm:flex-none";
 
   return (
     <div className="space-y-4">
-      <video
-        ref={video}
-        src={src}
-        controls
-        playsInline
-        preload="metadata"
-        controlsList={allowDownload ? undefined : "nodownload"}
-        onContextMenu={allowDownload ? undefined : (e) => e.preventDefault()}
-        className="aspect-video w-full rounded-md bg-black"
-      />
+      {/* On phones the player stays pinned while you scroll through comments. */}
+      <div className="sticky top-0 z-20 -mx-4 space-y-2 bg-background px-4 pt-[env(safe-area-inset-top)] pb-2 sm:static sm:mx-0 sm:px-0 sm:pt-0">
+        <video
+          ref={video}
+          src={src}
+          controls
+          playsInline
+          preload="metadata"
+          controlsList={allowDownload ? undefined : "nodownload"}
+          onContextMenu={allowDownload ? undefined : (e) => e.preventDefault()}
+          className="aspect-video max-h-[45vh] w-full rounded-2xl bg-black sm:max-h-none"
+        />
 
-      <div className="flex flex-wrap items-center gap-2">
-        {RATES.map((r) => (
-          <button
-            key={r}
-            type="button"
-            onClick={() => setPlaybackRate(r)}
-            className={`${btn} ${rate === r ? "bg-neutral-900 text-white dark:bg-white dark:text-neutral-900" : ""}`}
-          >
-            {r}x
-          </button>
-        ))}
-        <span className="mx-1 h-5 w-px bg-neutral-300 dark:bg-neutral-700" />
-        <button type="button" onClick={() => step(-1)} className={btn} aria-label="Back one frame">
-          ◀ frame
-        </button>
-        <button type="button" onClick={() => step(1)} className={btn} aria-label="Forward one frame">
-          frame ▶
-        </button>
+        <div className="flex items-center gap-2">
+          <div className="flex flex-1 gap-1 rounded-xl bg-surface-2 p-1 sm:flex-none" role="group" aria-label="Playback speed">
+            {RATES.map((r) => (
+              <button
+                key={r}
+                type="button"
+                onClick={() => setPlaybackRate(r)}
+                aria-pressed={rate === r}
+                className={`${seg} ${rate === r ? "bg-accent text-white shadow-sm" : "text-muted hover:text-foreground"}`}
+              >
+                {r}x
+              </button>
+            ))}
+          </div>
+          <div className="flex gap-1 rounded-xl bg-surface-2 p-1" role="group" aria-label="Step frames">
+            <button type="button" onClick={() => step(-1)} className={`${seg} text-foreground`} aria-label="Back one frame">
+              ◀︎
+            </button>
+            <button type="button" onClick={() => step(1)} className={`${seg} text-foreground`} aria-label="Forward one frame">
+              ▶︎
+            </button>
+          </div>
+        </div>
       </div>
 
-      <form onSubmit={submit} className="space-y-2">
+      <form onSubmit={submit} className="card space-y-3">
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
           rows={2}
           required
           placeholder="Pause where you want to comment, then type…"
-          className="w-full rounded-md border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
+          className="field mt-0"
         />
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={atMoment} onChange={(e) => setAtMoment(e.target.checked)} />
-            Pin to the current moment in the video
+            <input type="checkbox" checked={atMoment} onChange={(e) => setAtMoment(e.target.checked)} className="size-5 accent-accent" />
+            Pin to this moment
           </label>
-          <button
-            disabled={pending || !text.trim()}
-            className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-white dark:text-neutral-900"
-          >
+          <button disabled={pending || !text.trim()} className="btn-primary">
             {pending ? "Saving…" : "Comment"}
           </button>
         </div>
       </form>
 
-      <ul className="space-y-3">
-        {sorted.map((c) => (
-          <li key={c.id} className="rounded-md border border-neutral-200 p-3 dark:border-neutral-800">
-            <div className="flex items-center justify-between gap-2 text-xs text-neutral-500">
-              <span>
-                {c.at_seconds !== null ? (
-                  <button type="button" onClick={() => seek(c.at_seconds!)} className="mr-2 font-mono text-blue-700 underline dark:text-blue-400">
-                    {formatTime(c.at_seconds)}
-                  </button>
+      <div>
+        <h2 className="section-title mb-3">
+          Comments <span className="text-muted">{sorted.length}</span>
+        </h2>
+        <ul className="space-y-3">
+          {sorted.map((c) => (
+            <li key={c.id} className="card">
+              <div className="flex items-center justify-between gap-2 text-xs text-muted">
+                <span className="flex items-center gap-2">
+                  {c.at_seconds !== null ? (
+                    <button
+                      type="button"
+                      onClick={() => seek(c.at_seconds!)}
+                      className="min-h-8 rounded-lg bg-accent-soft px-2.5 font-mono text-sm font-semibold text-accent-strong"
+                      aria-label={`Jump to ${formatTime(c.at_seconds)}`}
+                    >
+                      ▶︎ {formatTime(c.at_seconds)}
+                    </button>
+                  ) : null}
+                  <span className="font-medium text-foreground">{c.author}</span>
+                </span>
+                {c.mine || canModerate ? (
+                  <form action={deleteComment}>
+                    <input type="hidden" name="id" value={c.id} />
+                    <input type="hidden" name="clip_id" value={clipId} />
+                    <button className="link-danger">Delete</button>
+                  </form>
                 ) : null}
-                {c.author}
-              </span>
-              {c.mine || canModerate ? (
-                <form action={deleteComment}>
-                  <input type="hidden" name="id" value={c.id} />
-                  <input type="hidden" name="clip_id" value={clipId} />
-                  <button className="text-red-600 underline">Delete</button>
-                </form>
-              ) : null}
-            </div>
-            <p className="mt-1 whitespace-pre-wrap text-sm">{c.body}</p>
-          </li>
-        ))}
-        {sorted.length === 0 ? <li className="text-sm text-neutral-500">No comments yet.</li> : null}
-      </ul>
+              </div>
+              <p className="mt-2 text-sm whitespace-pre-wrap">{c.body}</p>
+            </li>
+          ))}
+          {sorted.length === 0 ? <li className="text-sm text-muted">No comments yet.</li> : null}
+        </ul>
+      </div>
     </div>
   );
 }
