@@ -1,0 +1,106 @@
+import { Suspense } from "react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { AppHeader } from "@/components/app-header";
+import { getCurrentMembership } from "@/lib/team";
+import { ANGLE_LABEL, type Clip } from "@/lib/clips";
+import { ROLE_LABEL, type Role } from "@/lib/roles";
+import { deleteClip, setShared } from "../actions";
+import { ClipReview, type ReviewComment } from "./clip-review";
+
+export const metadata = { title: "Clip" };
+
+const SIGNED_URL_SECONDS = 60 * 60;
+
+async function ClipContent({ params }: { params: PageProps<"/clips/[id]">["params"] }) {
+  const { id } = await params;
+  const { supabase, userId, membership } = await getCurrentMembership();
+  if (!membership) notFound();
+  const { athlete, role } = membership;
+
+  const { data: clip } = await supabase
+    .from("clips")
+    .select("id, athlete_id, storage_path, recorded_on, drill, camera_angle, notes, shared_with_coach, created_at")
+    .eq("id", id)
+    .maybeSingle<Clip>();
+  if (!clip) notFound();
+
+  const [{ data: signed }, { data: rawComments }, { data: team }] = await Promise.all([
+    supabase.storage.from("clips").createSignedUrl(clip.storage_path, SIGNED_URL_SECONDS),
+    supabase
+      .from("clip_comments")
+      .select("id, author_id, at_seconds, body, created_at")
+      .eq("clip_id", clip.id)
+      .order("created_at"),
+    supabase.rpc("team_directory", { p_athlete: athlete.id }),
+  ]);
+
+  const names = new Map<string, string>(
+    ((team ?? []) as { user_id: string; display_name: string | null; role: Role }[]).map((m) => [
+      m.user_id,
+      m.display_name ?? ROLE_LABEL[m.role],
+    ]),
+  );
+  const comments: ReviewComment[] = (rawComments ?? []).map((c) => ({
+    id: c.id,
+    at_seconds: c.at_seconds === null ? null : Number(c.at_seconds),
+    body: c.body,
+    author: names.get(c.author_id) ?? "Former team member",
+    mine: c.author_id === userId,
+  }));
+
+  return (
+    <>
+      <AppHeader athleteName={athlete.name} role={role} />
+      <main className="mx-auto w-full max-w-3xl flex-1 space-y-4 p-4">
+        <div>
+          <Link href="/clips" className="text-sm text-neutral-500 underline">
+            ← {role === "coach" ? "Clips to review" : "All clips"}
+          </Link>
+          <h1 className="mt-2 text-lg font-semibold">{clip.drill ?? "Clip"}</h1>
+          <p className="text-sm text-neutral-500">
+            {clip.recorded_on}
+            {clip.camera_angle ? ` · ${ANGLE_LABEL[clip.camera_angle]}` : ""}
+          </p>
+          {clip.notes ? <p className="mt-2 text-sm">{clip.notes}</p> : null}
+        </div>
+
+        {signed?.signedUrl ? (
+          <ClipReview
+            clipId={clip.id}
+            src={signed.signedUrl}
+            comments={comments}
+            allowDownload={role !== "coach"}
+            canModerate={role === "admin"}
+          />
+        ) : (
+          <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">The video file couldn&apos;t be loaded.</p>
+        )}
+
+        {role === "admin" ? (
+          <section className="flex flex-wrap items-center gap-3 border-t border-neutral-200 pt-4 dark:border-neutral-800">
+            <form action={setShared}>
+              <input type="hidden" name="clip_id" value={clip.id} />
+              <input type="hidden" name="shared" value={String(!clip.shared_with_coach)} />
+              <button className="rounded-md border border-neutral-300 px-3 py-1.5 text-sm dark:border-neutral-700">
+                {clip.shared_with_coach ? "Stop sharing with coach" : "Share with coach"}
+              </button>
+            </form>
+            <form action={deleteClip}>
+              <input type="hidden" name="clip_id" value={clip.id} />
+              <button className="text-sm text-red-600 underline">Delete clip</button>
+            </form>
+          </section>
+        ) : null}
+      </main>
+    </>
+  );
+}
+
+export default function ClipPage(props: PageProps<"/clips/[id]">) {
+  return (
+    <Suspense fallback={<p className="p-6 text-sm text-neutral-500">Loading…</p>}>
+      <ClipContent params={props.params} />
+    </Suspense>
+  );
+}

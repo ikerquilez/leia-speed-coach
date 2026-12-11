@@ -59,6 +59,7 @@ select pg_temp.check((select count(*) from public.checkins) = 0, 'coach cannot r
 select pg_temp.check((select count(*) from public.sessions) = 0, 'coach cannot read sessions');
 select pg_temp.check((select count(*) from public.speed_tests) = 1, 'coach sees speed tests');
 select pg_temp.check(public.coach_restriction((select id from public.athletes)) = 'No max-effort sprints until Jan 15', 'coach sees shared restriction line');
+select pg_temp.check((select count(*) from public.team_directory((select id from public.athletes))) = 3, 'coach sees team names');
 insert into public.clip_comments (clip_id, at_seconds, body) select id, 1.5, 'Drive the knee' from public.clips;
 select pg_temp.check((select count(*) from public.clip_comments) = 1, 'coach comments on shared clip');
 update public.clips set shared_with_coach = true;
@@ -68,12 +69,16 @@ set role authenticated;
 select pg_temp.check(not exists (select 1 from public.clips where drill = 'Game'), 'private clip still hidden from coach');
 
 -- stranger signed in with no invite sees nothing
+reset role;
+select id as leia_id from public.athletes \gset
+set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000d', 'stranger@example.com');
 select pg_temp.check(public.accept_invites() = 0, 'stranger has no invite');
 select pg_temp.check((select count(*) from public.athletes) = 0, 'stranger sees no athlete');
 select pg_temp.check((select count(*) from public.clips) = 0, 'stranger sees no clips');
 select pg_temp.check((select count(*) from storage.objects) = 0, 'stranger opens no video');
-select pg_temp.check(public.coach_restriction((select id from public.athletes limit 1)) is null, 'stranger gets no restriction');
+select pg_temp.check(public.coach_restriction(:'leia_id') is null, 'stranger gets no restriction');
+select pg_temp.check((select count(*) from public.team_directory(:'leia_id')) = 0, 'stranger sees no team names');
 
 reset role;
 select 'ALL RLS CHECKS PASSED';
