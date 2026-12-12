@@ -36,6 +36,14 @@ insert into public.clips (athlete_id, storage_path, drill, shared_with_coach)
 insert into public.clips (athlete_id, storage_path, drill, shared_with_coach)
   select id, id || '/private.mp4', 'Game', false from public.athletes;
 insert into storage.objects (bucket_id, name) select 'clips', storage_path from public.clips;
+-- The upload form inserts and reads the new id back in one statement (INSERT ... RETURNING)
+insert into public.clips (athlete_id, storage_path, drill)
+  select id, id || '/returning.mp4', 'Returning check' from public.athletes returning id;
+select pg_temp.check(exists (select 1 from public.clips where drill = 'Returning check'), 'admin inserts a clip and reads it back');
+delete from public.clips where drill = 'Returning check';
+insert into public.attachments (athlete_id, storage_path, file_name)
+  select id, id || '/returning.pdf', 'x.pdf' from public.athletes returning id;
+delete from public.attachments where file_name = 'x.pdf';
 insert into public.checkins (athlete_id, back_pain) select id, 2 from public.athletes;
 insert into public.pt_notes (athlete_id, note, restrictions, share_restrictions_with_coach)
   select id, 'Private PT detail', 'No max-effort sprints until Jan 15', true from public.athletes;
