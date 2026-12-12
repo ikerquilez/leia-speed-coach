@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { DOC_ACCEPT, SOURCES, SOURCE_LABEL, STATUSES, STATUS_LABEL } from "@/lib/profile";
 import { uploadDocuments } from "./upload-docs";
 
-const field = "mt-1 w-full rounded-md border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900";
+const field = "field";
 
 export function FindingForm({ athleteId }: { athleteId: string }) {
   const router = useRouter();
@@ -50,7 +50,7 @@ export function FindingForm({ athleteId }: { athleteId: string }) {
 
   if (!open) {
     return (
-      <button onClick={() => setOpen(true)} className="rounded-md bg-neutral-900 px-3 py-2 text-sm font-medium text-white dark:bg-white dark:text-neutral-900">
+      <button onClick={() => setOpen(true)} className="btn-primary">
         Add finding
       </button>
     );
@@ -58,17 +58,17 @@ export function FindingForm({ athleteId }: { athleteId: string }) {
 
   const today = new Date().toLocaleDateString("en-CA");
   return (
-    <form ref={formRef} onSubmit={onSubmit} className="space-y-3 rounded-md border border-neutral-200 p-4 dark:border-neutral-800">
-      <label className="block text-sm">
+    <form ref={formRef} onSubmit={onSubmit} className="space-y-3 card">
+      <label className="label">
         Title
         <input name="title" required maxLength={200} placeholder="e.g. Lower back pain on extension" className={field} />
       </label>
       <div className="grid gap-3 sm:grid-cols-3">
-        <label className="block text-sm">
+        <label className="label">
           Date
           <input name="date" type="date" defaultValue={today} required className={field} />
         </label>
-        <label className="block text-sm">
+        <label className="label">
           Source
           <select name="source" defaultValue="pt_evaluation" className={field}>
             {SOURCES.map((s) => (
@@ -76,7 +76,7 @@ export function FindingForm({ athleteId }: { athleteId: string }) {
             ))}
           </select>
         </label>
-        <label className="block text-sm">
+        <label className="label">
           Status
           <select name="status" defaultValue="active" className={field}>
             {STATUSES.map((s) => (
@@ -85,11 +85,11 @@ export function FindingForm({ athleteId }: { athleteId: string }) {
           </select>
         </label>
       </div>
-      <label className="block text-sm">
+      <label className="label">
         Details
         <textarea name="body" rows={4} placeholder="What was found, by whom, what was recommended" className={field} />
       </label>
-      <label className="block text-sm">
+      <label className="label">
         Attach files (PDF, photos, docs, short videos; up to 100 MB each)
         <input name="files" type="file" multiple accept={DOC_ACCEPT} className={field} />
       </label>
@@ -97,10 +97,10 @@ export function FindingForm({ athleteId }: { athleteId: string }) {
         <input type="checkbox" name="share" /> Share this finding and its files with the coach
       </label>
       <div className="flex gap-3">
-        <button disabled={busy} className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-white dark:text-neutral-900">
+        <button disabled={busy} className="btn-primary">
           {busy ? "Saving…" : "Save finding"}
         </button>
-        <button type="button" onClick={() => setOpen(false)} className="text-sm underline">Cancel</button>
+        <button type="button" onClick={() => setOpen(false)} className="link text-sm">Cancel</button>
       </div>
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
     </form>
@@ -126,7 +126,7 @@ export function AddFilesButton({ athleteId, findingId, shared }: { athleteId: st
 
   return (
     <span className="text-sm">
-      <label className="cursor-pointer underline">
+      <label className="link cursor-pointer">
         {busy ? "Uploading…" : "Attach files"}
         <input type="file" multiple accept={DOC_ACCEPT} onChange={onChange} disabled={busy} className="hidden" />
       </label>

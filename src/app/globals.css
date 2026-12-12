@@ -1,24 +1,129 @@
 @import "tailwindcss";
 
+/* ---------- Design tokens ---------- */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f4f6f9;
+  --foreground: #0e1726;
+  --surface: #ffffff;
+  --surface-2: #eef1f5;
+  --border: #dde3ea;
+  --muted: #5d6b7e;
+  --ink: #0b1b2b; /* header / brand navy */
+  --accent: #ff5a1f; /* track orange */
+  --accent-strong: #e44812;
+  --accent-soft: #fff0e9;
+  --link: #1d5fd1;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #070d14;
+    --foreground: #e8edf3;
+    --surface: #0f1822;
+    --surface-2: #16212e;
+    --border: #233142;
+    --muted: #93a1b3;
+    --ink: #050b12;
+    --accent: #ff6a33;
+    --accent-strong: #ff7d4d;
+    --accent-soft: #2a160d;
+    --link: #7fb0ff;
+  }
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--border);
+  --color-muted: var(--muted);
+  --color-ink: var(--ink);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-soft: var(--accent-soft);
+  --color-link: var(--link);
+  --font-sans: var(--font-body), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: var(--font-heading), var(--font-body), system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-sans);
+}
+
+/* Room for the phone tab bar (and the iPhone home indicator). */
+@media (max-width: 767px) {
+  body:has([data-tabbar]) {
+    padding-bottom: calc(4.25rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* iOS zooms into any field under 16px; keep fields at 16px on phones. */
+@media (max-width: 767px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* ---------- Shared components ---------- */
+@utility page {
+  @apply mx-auto w-full max-w-3xl flex-1 px-4 pt-5 pb-10 sm:px-6;
+}
+@utility page-title {
+  @apply font-display text-3xl leading-tight font-bold tracking-tight uppercase;
+}
+@utility section-title {
+  @apply font-display text-xl font-bold tracking-wide uppercase;
+}
+@utility eyebrow {
+  @apply text-xs font-semibold tracking-[0.14em] text-accent uppercase;
+}
+@utility muted {
+  @apply text-muted;
+}
+
+@utility card {
+  @apply rounded-2xl border border-line bg-surface p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)];
+}
+
+@utility btn {
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors select-none disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply btn bg-accent text-white hover:bg-accent-strong active:bg-accent-strong;
+}
+@utility btn-secondary {
+  @apply btn border border-line bg-surface text-foreground hover:bg-surface-2;
+}
+@utility btn-sm {
+  @apply min-h-9 rounded-lg px-3 text-xs;
+}
+@utility link {
+  @apply font-medium text-link underline-offset-2 hover:underline;
+}
+@utility link-danger {
+  @apply font-medium text-red-600 underline-offset-2 hover:underline dark:text-red-400;
+}
+
+@utility field {
+  @apply mt-1 block w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-foreground placeholder:text-muted/70 focus:border-accent focus:ring-2 focus:ring-accent/25 focus:outline-none;
+}
+@utility label {
+  @apply block text-sm font-medium;
+}
+
+@utility chip {
+  @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium;
+}
+@utility chip-shared {
+  @apply chip bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-200;
 }

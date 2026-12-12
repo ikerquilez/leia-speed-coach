@@ -13,9 +13,12 @@ async function NewClipContent() {
   return (
     <>
       <AppHeader athleteName={membership.athlete.name} role={membership.role} />
-      <main className="mx-auto w-full max-w-3xl flex-1 space-y-4 p-4">
-        <h1 className="text-lg font-semibold">Upload a clip</h1>
-        <p className="text-sm text-neutral-500">
+      <main className="page space-y-4">
+        <div>
+          <p className="eyebrow">New clip</p>
+          <h1 className="page-title">Upload a clip</h1>
+        </div>
+        <p className="text-sm text-muted">
           Film 1080p at 60 or 120 fps from the same spot each time. Large files resume if the connection drops.
         </p>
         <UploadForm athleteId={membership.athlete.id} canShare={membership.role === "admin"} />
@@ -26,7 +29,7 @@ async function NewClipContent() {
 
 export default function NewClipPage() {
   return (
-    <Suspense fallback={<p className="p-6 text-sm text-neutral-500">Loading…</p>}>
+    <Suspense fallback={<p className="p-6 text-sm text-muted">Loading…</p>}>
       <NewClipContent />
     </Suspense>
   );

@@ -25,23 +25,28 @@ async function TeamContent() {
   return (
     <>
       <AppHeader athleteName={membership.athlete.name} role="admin" />
-      <main className="mx-auto w-full max-w-3xl flex-1 space-y-8 p-4">
+      <main className="page space-y-8">
+        <div>
+          <p className="eyebrow">Admin</p>
+          <h1 className="page-title">Team</h1>
+        </div>
+
         <section>
-          <h1 className="mb-3 text-lg font-semibold">People with access</h1>
-          <ul className="divide-y divide-neutral-200 dark:divide-neutral-800">
+          <h2 className="section-title mb-3">People with access</h2>
+          <ul className="card divide-y divide-line py-0">
             {(members ?? []).map((m) => (
-              <li key={m.user_id} className="flex items-center justify-between py-2 text-sm">
+              <li key={m.user_id} className="flex min-h-14 items-center justify-between gap-3 py-2 text-sm">
                 <span>
-                  {m.display_name ?? "Unnamed"} <span className="text-neutral-500">· {ROLE_LABEL[m.role as Role]}</span>
+                  {m.display_name ?? "Unnamed"} <span className="text-muted">· {ROLE_LABEL[m.role as Role]}</span>
                 </span>
                 {m.user_id !== userId ? (
                   <form action={removeMember}>
                     <input type="hidden" name="athlete_id" value={athleteId} />
                     <input type="hidden" name="user_id" value={m.user_id} />
-                    <button className="text-red-600 underline">Remove access</button>
+                    <button className="link-danger">Remove access</button>
                   </form>
                 ) : (
-                  <span className="text-neutral-500">You</span>
+                  <span className="text-muted">You</span>
                 )}
               </li>
             ))}
@@ -50,16 +55,16 @@ async function TeamContent() {
 
         {invites && invites.length > 0 ? (
           <section>
-            <h2 className="mb-3 text-lg font-semibold">Pending invites</h2>
-            <ul className="divide-y divide-neutral-200 dark:divide-neutral-800">
+            <h2 className="section-title mb-3">Pending invites</h2>
+            <ul className="card divide-y divide-line py-0">
               {invites.map((i) => (
-                <li key={i.id} className="flex items-center justify-between py-2 text-sm">
+                <li key={i.id} className="flex min-h-14 items-center justify-between gap-3 py-2 text-sm">
                   <span>
-                    {i.display_name ?? i.email} <span className="text-neutral-500">· {ROLE_LABEL[i.role as Role]}</span>
+                    {i.display_name ?? i.email} <span className="text-muted">· {ROLE_LABEL[i.role as Role]}</span>
                   </span>
                   <form action={revokeInvite}>
                     <input type="hidden" name="id" value={i.id} />
-                    <button className="text-red-600 underline">Cancel</button>
+                    <button className="link-danger">Cancel</button>
                   </form>
                 </li>
               ))}
@@ -68,7 +73,7 @@ async function TeamContent() {
         ) : null}
 
         <section>
-          <h2 className="mb-3 text-lg font-semibold">Invite someone</h2>
+          <h2 className="section-title mb-3">Invite someone</h2>
           <InviteForm athleteId={athleteId} />
         </section>
       </main>
@@ -78,7 +83,7 @@ async function TeamContent() {
 
 export default function TeamPage() {
   return (
-    <Suspense fallback={<p className="p-6 text-sm text-neutral-500">Loading…</p>}>
+    <Suspense fallback={<p className="p-6 text-sm text-muted">Loading…</p>}>
       <TeamContent />
     </Suspense>
   );

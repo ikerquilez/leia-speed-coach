@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import * as tus from "tus-js-client";
 import { createClient } from "@/lib/supabase/client";
 import { ANGLES, ANGLE_LABEL, DRILLS, resumableEndpoint } from "@/lib/clips";
+import { UploadIcon } from "@/components/icons";
 
 const MAX_BYTES = 2 * 1024 * 1024 * 1024;
 
@@ -13,6 +14,7 @@ export function UploadForm({ athleteId, canShare }: { athleteId: string; canShar
   const fileRef = useRef<HTMLInputElement>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [fileName, setFileName] = useState<string | null>(null);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -79,20 +81,31 @@ export function UploadForm({ athleteId, canShare }: { athleteId: string; canShar
   }
 
   const today = new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD in local time
-  const field = "mt-1 w-full rounded-md border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900";
+  const field = "field";
 
   return (
     <form onSubmit={onSubmit} className="space-y-4">
-      <label className="block text-sm">
-        Video
-        <input ref={fileRef} type="file" accept="video/*" required className={field} />
+      <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-line bg-surface px-4 py-8 text-center hover:border-accent">
+        <span className="grid size-12 place-items-center rounded-full bg-accent-soft text-accent">
+          <UploadIcon className="size-6" />
+        </span>
+        <span className="font-semibold">{fileName ?? "Choose or record a video"}</span>
+        <span className="text-xs text-muted">{fileName ? "Tap to pick a different one" : "From your camera roll or straight from the camera"}</span>
+        <input
+          ref={fileRef}
+          type="file"
+          accept="video/*"
+          required
+          onChange={(e) => setFileName(e.target.files?.[0]?.name ?? null)}
+          className="sr-only"
+        />
       </label>
-      <div className="grid gap-3 sm:grid-cols-3">
-        <label className="block text-sm">
+      <div className="card grid gap-4 sm:grid-cols-3">
+        <label className="label">
           Date filmed
           <input name="recorded_on" type="date" defaultValue={today} required className={field} />
         </label>
-        <label className="block text-sm">
+        <label className="label">
           Drill
           <select name="drill" className={field} defaultValue="">
             <option value="">—</option>
@@ -101,7 +114,7 @@ export function UploadForm({ athleteId, canShare }: { athleteId: string; canShar
             ))}
           </select>
         </label>
-        <label className="block text-sm">
+        <label className="label">
           Camera angle
           <select name="camera_angle" className={field} defaultValue="side">
             {ANGLES.map((a) => (
@@ -111,25 +124,22 @@ export function UploadForm({ athleteId, canShare }: { athleteId: string; canShar
             ))}
           </select>
         </label>
-      </div>
-      <label className="block text-sm">
-        Notes
-        <textarea name="notes" rows={2} className={field} placeholder="What to look at, how she felt…" />
-      </label>
-      {canShare ? (
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" name="share" defaultChecked /> Share with coach for review
+        <label className="label sm:col-span-3">
+          Notes
+          <textarea name="notes" rows={2} className={field} placeholder="What to look at, how she felt…" />
         </label>
-      ) : null}
-      <button
-        disabled={progress !== null}
-        className="rounded-md bg-neutral-900 px-4 py-2 font-medium text-white disabled:opacity-50 dark:bg-white dark:text-neutral-900"
-      >
+        {canShare ? (
+          <label className="flex items-center gap-3 text-sm sm:col-span-3">
+            <input type="checkbox" name="share" defaultChecked className="size-5 accent-accent" /> Share with coach for review
+          </label>
+        ) : null}
+      </div>
+      <button disabled={progress !== null} className="btn-primary w-full sm:w-auto">
         {progress === null ? "Upload clip" : `Uploading… ${progress}%`}
       </button>
       {progress !== null ? (
-        <div className="h-2 w-full overflow-hidden rounded bg-neutral-200 dark:bg-neutral-800">
-          <div className="h-full bg-neutral-900 transition-all dark:bg-white" style={{ width: `${progress}%` }} />
+        <div className="h-2 w-full overflow-hidden rounded-full bg-surface-2">
+          <div className="h-full bg-accent transition-all" style={{ width: `${progress}%` }} />
         </div>
       ) : null}
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
