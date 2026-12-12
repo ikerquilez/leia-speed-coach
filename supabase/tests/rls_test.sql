@@ -70,6 +70,23 @@ insert into public.attachments (athlete_id, storage_path, file_name) select id, 
 insert into public.attachments (athlete_id, storage_path, file_name, shared_with_coach) select id, id || '/plan.pdf', 'Return to run plan.pdf', true from public.athletes;
 insert into storage.objects (bucket_id, name) select 'documents', storage_path from public.attachments;
 select pg_temp.check((select count(*) from public.findings) = 2, 'admin sees all findings');
+insert into public.sessions (athlete_id, date, kind, minutes, rpe) select id, '2026-12-10', 'practice', 90, 6 from public.athletes;
+select pg_temp.check((select sum(minutes * rpe) from public.sessions) = 540, 'admin logs a practice session');
+do $$ begin
+  insert into public.sessions (athlete_id, kind, minutes, rpe) select id, 'speed', 30, 5 from public.athletes;
+  raise exception 'FAILED: old session kind accepted';
+exception when check_violation then raise notice 'ok: old session kinds rejected';
+end $$;
+do $$ begin
+  insert into public.sessions (athlete_id, kind, rpe) select id, 'game', 5 from public.athletes;
+  raise exception 'FAILED: session without minutes accepted';
+exception when not_null_violation then raise notice 'ok: sessions need minutes and effort';
+end $$;
+insert into public.checkins (athlete_id, date, back_pain) select id, '2026-12-10', 3 from public.athletes
+  on conflict (athlete_id, date) do update set back_pain = excluded.back_pain;
+insert into public.checkins (athlete_id, date, back_pain, sleep_hours) select id, '2026-12-10', 4, 9.5 from public.athletes
+  on conflict (athlete_id, date) do update set back_pain = excluded.back_pain, sleep_hours = excluded.sleep_hours;
+select pg_temp.check((select back_pain from public.checkins where date = '2026-12-10') = 4, 'admin re-saves a check-in for the same day');
 
 -- PT
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000b', 'pt@example.com');
@@ -77,7 +94,7 @@ select pg_temp.check(public.accept_invites() = 1, 'PT accepts invite');
 select pg_temp.check((select count(*) from public.clips) = 2, 'PT sees all clips');
 select pg_temp.check((select bool_and(title is not null and category = 'drill') from public.clips), 'clips default to a title and the drill category');
 select pg_temp.check((select count(*) from public.pt_notes) = 1, 'PT sees PT notes');
-select pg_temp.check((select count(*) from public.checkins) = 1, 'PT sees check-ins');
+select pg_temp.check((select count(*) from public.checkins) = 2, 'PT sees check-ins');
 select pg_temp.check((select count(*) from public.invites) = 0, 'PT cannot see invites');
 select pg_temp.check((select count(*) from public.findings) = 2, 'PT sees all findings');
 insert into public.clips (athlete_id, storage_path, title, category)
@@ -99,6 +116,15 @@ exception when check_violation then raise notice 'ok: unknown category rejected'
 end $$;
 insert into public.findings (athlete_id, title) select id, 'PT follow-up' from public.athletes;
 select pg_temp.check((select count(*) from public.findings) = 3, 'PT adds a finding');
+insert into public.sessions (athlete_id, date, kind, minutes, rpe) select id, '2026-12-11', 'physical_therapy', 45, 3 from public.athletes;
+select pg_temp.check((select count(*) from public.sessions) = 2, 'PT logs a PT session and sees the log');
+update public.sessions set minutes = 1 where kind = 'practice';
+select pg_temp.check((select minutes from public.sessions where kind = 'practice') = 90, 'PT cannot edit the admin''s session');
+do $$ begin
+  insert into public.checkins (athlete_id, date, back_pain) select id, '2026-12-11', 0 from public.athletes;
+  raise exception 'FAILED: PT wrote a check-in';
+exception when insufficient_privilege then raise notice 'ok: PT cannot write check-ins';
+end $$;
 
 -- coach
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000c', 'coach@example.com');
@@ -116,6 +142,16 @@ end $$;
 select pg_temp.check((select count(*) from public.pt_notes) = 0, 'coach cannot read PT notes');
 select pg_temp.check((select count(*) from public.checkins) = 0, 'coach cannot read check-ins');
 select pg_temp.check((select count(*) from public.sessions) = 0, 'coach cannot read sessions');
+do $$ begin
+  insert into public.sessions (athlete_id, kind, minutes, rpe) select id, 'game', 60, 7 from public.athletes;
+  raise exception 'FAILED: coach logged a session';
+exception when insufficient_privilege then raise notice 'ok: coach cannot log sessions';
+end $$;
+do $$ begin
+  insert into public.checkins (athlete_id, date, back_pain) select id, '2026-12-12', 0 from public.athletes;
+  raise exception 'FAILED: coach wrote a check-in';
+exception when insufficient_privilege then raise notice 'ok: coach cannot write check-ins';
+end $$;
 select pg_temp.check((select count(*) from public.speed_tests) = 1, 'coach sees speed tests');
 select pg_temp.check(public.coach_restriction((select id from public.athletes)) = 'No max-effort sprints until Jan 15', 'coach sees shared restriction line');
 select pg_temp.check((select count(*) from public.team_directory((select id from public.athletes))) = 3, 'coach sees team names');
