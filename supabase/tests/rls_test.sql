@@ -40,6 +40,8 @@ insert into storage.objects (bucket_id, name) select 'clips', storage_path from 
 insert into public.clips (athlete_id, storage_path, drill)
   select id, id || '/returning.mp4', 'Returning check' from public.athletes returning id;
 select pg_temp.check(exists (select 1 from public.clips where drill = 'Returning check'), 'admin inserts a clip and reads it back');
+update public.clips set title = 'Renamed by admin', category = 'corrective' where drill = 'Returning check';
+select pg_temp.check(exists (select 1 from public.clips where title = 'Renamed by admin' and category = 'corrective'), 'admin renames and recategorizes a clip');
 delete from public.clips where drill = 'Returning check';
 insert into public.attachments (athlete_id, storage_path, file_name)
   select id, id || '/returning.pdf', 'x.pdf' from public.athletes returning id;
@@ -59,10 +61,28 @@ select pg_temp.check((select count(*) from public.findings) = 2, 'admin sees all
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000b', 'pt@example.com');
 select pg_temp.check(public.accept_invites() = 1, 'PT accepts invite');
 select pg_temp.check((select count(*) from public.clips) = 2, 'PT sees all clips');
+select pg_temp.check((select bool_and(title is not null and category = 'drill') from public.clips), 'clips default to a title and the drill category');
 select pg_temp.check((select count(*) from public.pt_notes) = 1, 'PT sees PT notes');
 select pg_temp.check((select count(*) from public.checkins) = 1, 'PT sees check-ins');
 select pg_temp.check((select count(*) from public.invites) = 0, 'PT cannot see invites');
 select pg_temp.check((select count(*) from public.findings) = 2, 'PT sees all findings');
+insert into public.clips (athlete_id, storage_path, title, category)
+  select id, id || '/pt.mp4', 'Hip flexor stretch', 'physical_therapy' from public.athletes;
+update public.clips set title = 'Half-kneel hip flexor stretch', category = 'physical_therapy' where storage_path like '%/pt.mp4';
+select pg_temp.check(exists (select 1 from public.clips where title = 'Half-kneel hip flexor stretch'), 'PT renames own clip');
+update public.clips set title = 'PT renamed it' where storage_path like '%/shared.mp4';
+select pg_temp.check(not exists (select 1 from public.clips where title = 'PT renamed it'), 'PT cannot rename the admin''s clip');
+do $$ begin
+  update public.clips set shared_with_coach = true where storage_path like '%/pt.mp4';
+  raise exception 'FAILED: PT shared a clip with the coach';
+exception when insufficient_privilege then raise notice 'ok: PT cannot share clips with the coach';
+end $$;
+do $$ begin
+  insert into public.clips (athlete_id, storage_path, title, category)
+    select id, id || '/bad.mp4', 'x', 'dance' from public.athletes;
+  raise exception 'FAILED: unknown category accepted';
+exception when check_violation then raise notice 'ok: unknown category rejected';
+end $$;
 insert into public.findings (athlete_id, title) select id, 'PT follow-up' from public.athletes;
 select pg_temp.check((select count(*) from public.findings) = 3, 'PT adds a finding');
 

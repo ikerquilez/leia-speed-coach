@@ -4,7 +4,8 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import * as tus from "tus-js-client";
 import { createClient } from "@/lib/supabase/client";
-import { ANGLES, ANGLE_LABEL, DRILLS, resumableEndpoint } from "@/lib/clips";
+import { ANGLES, ANGLE_LABEL, isCategory, resumableEndpoint } from "@/lib/clips";
+import { CategoryAndTitle } from "../clip-fields";
 import { UploadIcon } from "@/components/icons";
 
 const MAX_BYTES = 2 * 1024 * 1024 * 1024;
@@ -22,6 +23,10 @@ export function UploadForm({ athleteId, canShare }: { athleteId: string; canShar
     const form = new FormData(e.currentTarget);
     const file = fileRef.current?.files?.[0];
     if (!file) return setError("Pick a video first.");
+    const title = String(form.get("title") || "").trim();
+    const category = form.get("category");
+    if (!title) return setError("Give the clip a name.");
+    if (!isCategory(category)) return setError("Pick a category.");
     if (file.size > MAX_BYTES) return setError("That file is over 2 GB. Trim it on the phone first.");
 
     const supabase = createClient();
@@ -64,7 +69,8 @@ export function UploadForm({ athleteId, canShare }: { athleteId: string; canShar
         athlete_id: athleteId,
         storage_path: objectName,
         recorded_on: String(form.get("recorded_on")),
-        drill: String(form.get("drill") || "") || null,
+        title,
+        category,
         camera_angle: String(form.get("camera_angle") || "") || null,
         notes: String(form.get("notes") || "") || null,
         shared_with_coach: canShare && form.get("share") === "on",
@@ -101,18 +107,10 @@ export function UploadForm({ athleteId, canShare }: { athleteId: string; canShar
         />
       </label>
       <div className="card grid gap-4 sm:grid-cols-3">
+        <CategoryAndTitle />
         <label className="label">
           Date filmed
           <input name="recorded_on" type="date" defaultValue={today} required className={field} />
-        </label>
-        <label className="label">
-          Drill
-          <select name="drill" className={field} defaultValue="">
-            <option value="">—</option>
-            {DRILLS.map((d) => (
-              <option key={d}>{d}</option>
-            ))}
-          </select>
         </label>
         <label className="label">
           Camera angle

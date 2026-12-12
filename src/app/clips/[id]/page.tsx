@@ -8,6 +8,8 @@ import { ROLE_LABEL, type Role } from "@/lib/roles";
 import { ChevronLeft } from "@/components/icons";
 import { deleteClip, setShared } from "../actions";
 import { ClipReview, type ReviewComment } from "./clip-review";
+import { EditDetails } from "./edit-details";
+import { CategoryChip } from "@/components/category-chip";
 
 export const metadata = { title: "Clip" };
 
@@ -21,7 +23,7 @@ async function ClipContent({ params }: { params: PageProps<"/clips/[id]">["param
 
   const { data: clip } = await supabase
     .from("clips")
-    .select("id, athlete_id, storage_path, recorded_on, drill, camera_angle, notes, shared_with_coach, created_at")
+    .select("id, athlete_id, storage_path, title, category, created_by, recorded_on, drill, camera_angle, notes, shared_with_coach, created_at")
     .eq("id", id)
     .maybeSingle<Clip>();
   if (!clip) notFound();
@@ -58,8 +60,9 @@ async function ClipContent({ params }: { params: PageProps<"/clips/[id]">["param
           <Link href="/clips" className="-ml-1 inline-flex items-center gap-1 text-sm font-medium text-muted hover:text-foreground">
             <ChevronLeft className="size-4" /> {role === "coach" ? "Clips to review" : "All clips"}
           </Link>
-          <h1 className="page-title mt-1">{clip.drill ?? "Clip"}</h1>
-          <p className="text-sm text-muted">
+          <h1 className="page-title mt-1">{clip.title}</h1>
+          <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
+            <CategoryChip category={clip.category} />
             {clip.recorded_on}
             {clip.camera_angle ? ` · ${ANGLE_LABEL[clip.camera_angle]}` : ""}
           </p>
@@ -77,6 +80,8 @@ async function ClipContent({ params }: { params: PageProps<"/clips/[id]">["param
         ) : (
           <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-200">The video file couldn&apos;t be loaded.</p>
         )}
+
+        {role === "admin" || (clip.created_by === userId && role !== "coach") ? <EditDetails clip={clip} /> : null}
 
         {role === "admin" ? (
           <section className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
