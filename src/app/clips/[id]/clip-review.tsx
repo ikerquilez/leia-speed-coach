@@ -18,12 +18,16 @@ const FRAME = 1 / 60; // one frame at 60 fps
 export function ClipReview({
   clipId,
   src,
+  photo = false,
+  alt = "",
   comments,
   allowDownload,
   canModerate,
 }: {
   clipId: string;
   src: string;
+  photo?: boolean;
+  alt?: string;
   comments: ReviewComment[];
   allowDownload: boolean;
   canModerate: boolean;
@@ -57,7 +61,7 @@ export function ClipReview({
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    const at = atMoment && video.current ? video.current.currentTime : null;
+    const at = !photo && atMoment && video.current ? video.current.currentTime : null;
     startTransition(async () => {
       const res = await addComment(clipId, at, text);
       if (res.ok) setText("");
@@ -71,40 +75,52 @@ export function ClipReview({
     <div className="space-y-4">
       {/* On phones the player stays pinned while you scroll through comments. */}
       <div className="sticky top-0 z-20 -mx-4 space-y-2 bg-background px-4 pt-[env(safe-area-inset-top)] pb-2 sm:static sm:mx-0 sm:px-0 sm:pt-0">
-        <video
-          ref={video}
-          src={src}
-          controls
-          playsInline
-          preload="metadata"
-          controlsList={allowDownload ? undefined : "nodownload"}
-          onContextMenu={allowDownload ? undefined : (e) => e.preventDefault()}
-          className="aspect-video max-h-[45vh] w-full rounded-2xl bg-black sm:max-h-none"
-        />
+        {photo ? (
+          // eslint-disable-next-line @next/next/no-img-element -- private, short-lived signed URL
+          <img
+            src={src}
+            alt={alt}
+            onContextMenu={allowDownload ? undefined : (e) => e.preventDefault()}
+            className="max-h-[60vh] w-full rounded-2xl bg-black object-contain sm:max-h-[75vh]"
+          />
+        ) : (
+          <>
+            <video
+              ref={video}
+              src={src}
+              controls
+              playsInline
+              preload="metadata"
+              controlsList={allowDownload ? undefined : "nodownload"}
+              onContextMenu={allowDownload ? undefined : (e) => e.preventDefault()}
+              className="aspect-video max-h-[45vh] w-full rounded-2xl bg-black sm:max-h-none"
+            />
 
-        <div className="flex items-center gap-2">
-          <div className="flex flex-1 gap-1 rounded-xl bg-surface-2 p-1 sm:flex-none" role="group" aria-label="Playback speed">
-            {RATES.map((r) => (
-              <button
-                key={r}
-                type="button"
-                onClick={() => setPlaybackRate(r)}
-                aria-pressed={rate === r}
-                className={`${seg} ${rate === r ? "bg-accent text-white shadow-sm" : "text-muted hover:text-foreground"}`}
-              >
-                {r}x
-              </button>
-            ))}
-          </div>
-          <div className="flex gap-1 rounded-xl bg-surface-2 p-1" role="group" aria-label="Step frames">
-            <button type="button" onClick={() => step(-1)} className={`${seg} text-foreground`} aria-label="Back one frame">
-              ◀︎
-            </button>
-            <button type="button" onClick={() => step(1)} className={`${seg} text-foreground`} aria-label="Forward one frame">
-              ▶︎
-            </button>
-          </div>
-        </div>
+            <div className="flex items-center gap-2">
+              <div className="flex flex-1 gap-1 rounded-xl bg-surface-2 p-1 sm:flex-none" role="group" aria-label="Playback speed">
+                {RATES.map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    onClick={() => setPlaybackRate(r)}
+                    aria-pressed={rate === r}
+                    className={`${seg} ${rate === r ? "bg-accent text-white shadow-sm" : "text-muted hover:text-foreground"}`}
+                  >
+                    {r}x
+                  </button>
+                ))}
+              </div>
+              <div className="flex gap-1 rounded-xl bg-surface-2 p-1" role="group" aria-label="Step frames">
+                <button type="button" onClick={() => step(-1)} className={`${seg} text-foreground`} aria-label="Back one frame">
+                  ◀︎
+                </button>
+                <button type="button" onClick={() => step(1)} className={`${seg} text-foreground`} aria-label="Forward one frame">
+                  ▶︎
+                </button>
+              </div>
+            </div>
+          </>
+        )}
       </div>
 
       <form onSubmit={submit} className="card space-y-3">
@@ -113,14 +129,18 @@ export function ClipReview({
           onChange={(e) => setText(e.target.value)}
           rows={2}
           required
-          placeholder="Pause where you want to comment, then type…"
+          placeholder={photo ? "Add a comment…" : "Pause where you want to comment, then type…"}
           className="field mt-0"
         />
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={atMoment} onChange={(e) => setAtMoment(e.target.checked)} className="size-5 accent-accent" />
-            Pin to this moment
-          </label>
+          {photo ? (
+            <span />
+          ) : (
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={atMoment} onChange={(e) => setAtMoment(e.target.checked)} className="size-5 accent-accent" />
+              Pin to this moment
+            </label>
+          )}
           <button disabled={pending || !text.trim()} className="btn-primary">
             {pending ? "Saving…" : "Comment"}
           </button>

@@ -42,6 +42,20 @@ insert into public.clips (athlete_id, storage_path, drill)
 select pg_temp.check(exists (select 1 from public.clips where drill = 'Returning check'), 'admin inserts a clip and reads it back');
 update public.clips set title = 'Renamed by admin', category = 'corrective' where drill = 'Returning check';
 select pg_temp.check(exists (select 1 from public.clips where title = 'Renamed by admin' and category = 'corrective'), 'admin renames and recategorizes a clip');
+-- bulk upload: a photo with a preview, waiting in "To sort"
+insert into public.clips (athlete_id, storage_path, thumb_path, title, media_type, needs_review)
+  select id, id || '/photo.jpg', id || '/photo.thumb.jpg', 'Photo', 'photo', true from public.athletes;
+insert into storage.objects (bucket_id, name) select 'clips', unnest(array[storage_path, thumb_path]) from public.clips where media_type = 'photo';
+select pg_temp.check((select count(*) from storage.objects where name like '%/photo%') = 2, 'admin opens a photo and its preview');
+update public.clips set category = 'physical_therapy', needs_review = false where media_type = 'photo' or drill = 'Returning check';
+select pg_temp.check((select count(*) from public.clips where category = 'physical_therapy' and not needs_review) = 2, 'admin bulk-tags several items at once');
+do $$ begin
+  update public.clips set thumb_path = athlete_id || '/private.mp4' where media_type = 'photo';
+  raise exception 'FAILED: preview path could be repointed';
+exception when insufficient_privilege then raise notice 'ok: a clip''s preview path cannot change';
+end $$;
+delete from storage.objects where name like '%/photo%';
+delete from public.clips where media_type = 'photo';
 delete from public.clips where drill = 'Returning check';
 insert into public.attachments (athlete_id, storage_path, file_name)
   select id, id || '/returning.pdf', 'x.pdf' from public.athletes returning id;
