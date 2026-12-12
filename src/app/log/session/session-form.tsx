@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import { addSession, type FormState } from "../actions";
 import { ScalePicker } from "../scale-picker";
-import { EFFORT_LABEL, SESSION_CHIP, SESSION_KINDS, SESSION_LABEL, type SessionKind } from "@/lib/tracking";
+import { addDays, EFFORT_LABEL, SESSION_CHIP, SESSION_KINDS, SESSION_LABEL, type SessionKind } from "@/lib/tracking";
 
 const QUICK_MINUTES = [30, 45, 60, 90];
 
@@ -11,6 +11,12 @@ export function SessionForm({ athleteId, today }: { athleteId: string; today: st
   const [state, action, pending] = useActionState<FormState, FormData>(addSession, null);
   const [kind, setKind] = useState<SessionKind>("practice");
   const [minutes, setMinutes] = useState("60");
+  const [date, setDate] = useState(today);
+  const quickDays = [
+    { label: "Today", value: today },
+    { label: "Yesterday", value: addDays(today, -1) },
+    { label: "2 days ago", value: addDays(today, -2) },
+  ];
 
   return (
     <form action={action} className="card space-y-5">
@@ -40,10 +46,33 @@ export function SessionForm({ athleteId, today }: { athleteId: string; today: st
       </fieldset>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className="label">
-          Date
-          <input name="date" type="date" required defaultValue={today} max={today} className="field" />
-        </label>
+        <div>
+          <label className="label" htmlFor="session-date">
+            Date <span className="font-normal text-muted">(any earlier day works)</span>
+          </label>
+          <input
+            id="session-date"
+            name="date"
+            type="date"
+            required
+            value={date}
+            max={today}
+            onChange={(e) => setDate(e.target.value)}
+            className="field"
+          />
+          <div className="mt-2 flex flex-wrap gap-2">
+            {quickDays.map((d) => (
+              <button
+                key={d.value}
+                type="button"
+                onClick={() => setDate(d.value)}
+                className={`btn-sm btn border ${date === d.value ? "border-transparent bg-accent-soft text-accent" : "border-line"}`}
+              >
+                {d.label}
+              </button>
+            ))}
+          </div>
+        </div>
         <div>
           <label className="label" htmlFor="minutes">
             Minutes

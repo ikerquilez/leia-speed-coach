@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { AppHeader } from "@/components/app-header";
 import { getCurrentMembership } from "@/lib/team";
@@ -28,7 +28,20 @@ const WEEKS = 6;
 const PAIN_DAYS = 14;
 const fmt = (n: number) => n.toLocaleString("en-US");
 
-function PainChart({ checkins, today }: { checkins: CheckinRow[]; today: string }) {
+function Wrap({ href, title, children }: { href: string | null; title: string; children: ReactNode }) {
+  const cls = "relative flex h-full flex-col justify-end rounded-sm";
+  return href ? (
+    <Link href={href} title={title} aria-label={title} className={`${cls} hover:bg-surface-2`}>
+      {children}
+    </Link>
+  ) : (
+    <div title={title} className={cls}>
+      {children}
+    </div>
+  );
+}
+
+function PainChart({ checkins, today, canWrite }: { checkins: CheckinRow[]; today: string; canWrite: boolean }) {
   const byDate = new Map(checkins.map((c) => [c.date, c]));
   const days = Array.from({ length: PAIN_DAYS }, (_, i) => addDays(today, i - (PAIN_DAYS - 1)));
   const logged = checkins.filter((c) => days.includes(c.date));
@@ -59,7 +72,7 @@ function PainChart({ checkins, today }: { checkins: CheckinRow[]; today: string 
               const v = c?.back_pain;
               const label = c ? `${weekdayDate(d)}: back pain ${v}${c.note ? ` · ${c.note}` : ""}` : `${weekdayDate(d)}: no check-in`;
               return (
-                <div key={d} title={label} className="group relative flex h-full flex-col justify-end">
+                <Wrap key={d} href={canWrite ? `/log/checkin?date=${d}` : null} title={label}>
                   {v === undefined ? (
                     <span className="mx-auto mb-0.5 block size-1 rounded-full bg-line" />
                   ) : (
@@ -73,7 +86,7 @@ function PainChart({ checkins, today }: { checkins: CheckinRow[]; today: string 
                       />
                     </>
                   )}
-                </div>
+                </Wrap>
               );
             })}
           </div>
@@ -82,6 +95,7 @@ function PainChart({ checkins, today }: { checkins: CheckinRow[]; today: string 
               <span key={d}>{new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "narrow", timeZone: "UTC" })}</span>
             ))}
           </div>
+          {canWrite ? <p className="mt-2 text-xs text-muted">Tap a day to fill it in or change it.</p> : null}
           <table className="sr-only">
             <caption>Back pain by day</caption>
             <tbody>
@@ -187,6 +201,14 @@ function LoadChart({ weeks }: { weeks: WeekLoad[] }) {
   );
 }
 
+function MissedDayLink({ today }: { today: string }) {
+  return (
+    <Link href={`/log/checkin?date=${addDays(today, -1)}`} className="link mt-4 inline-block text-sm">
+      Missed a day? Fill in an earlier check-in
+    </Link>
+  );
+}
+
 function TodayCheckin({
   athleteId,
   today,
@@ -231,6 +253,7 @@ function TodayCheckin({
         <div className="mt-4">
           <CheckinForm athleteId={athleteId} date={today} existing={checkin} />
         </div>
+        <MissedDayLink today={today} />
       </details>
     );
   }
@@ -240,6 +263,7 @@ function TodayCheckin({
       <h2 className="section-title">Today&apos;s check-in</h2>
       <p className="mb-4 text-sm text-muted">Takes 20 seconds. Only the family and the PT see it.</p>
       <CheckinForm athleteId={athleteId} date={today} existing={null} />
+      <MissedDayLink today={today} />
     </section>
   );
 }
@@ -287,7 +311,7 @@ async function LogContent() {
         </div>
 
         <TodayCheckin athleteId={athlete.id} today={today} checkin={todays} canWrite={role === "admin" || role === "athlete"} />
-        <PainChart checkins={checkinRows} today={today} />
+        <PainChart checkins={checkinRows} today={today} canWrite={role === "admin" || role === "athlete"} />
         <LoadChart weeks={weeklyLoads(sessionRows, today, WEEKS)} />
 
         <section>
