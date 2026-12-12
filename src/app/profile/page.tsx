@@ -3,13 +3,16 @@ import { AppHeader } from "@/components/app-header";
 import { getCurrentMembership } from "@/lib/team";
 import { SOURCE_LABEL, STATUSES, STATUS_CLASS, STATUS_LABEL, fileSize, type Source, type Status } from "@/lib/profile";
 import { AddFilesButton, FindingForm } from "./finding-form";
+import { EditProfileForm } from "./edit-profile-form";
+import { PhotoUpload } from "./photo-upload";
+import { AthleteHero } from "@/components/athlete-hero";
+import { ageLabel, athletePhotoUrl } from "@/lib/athlete-photo";
 import {
   deleteAttachment,
   deleteFinding,
   setAttachmentShared,
   setFindingShared,
   setFindingStatus,
-  updateBio,
 } from "./actions";
 
 export const metadata = { title: "Profile" };
@@ -33,7 +36,6 @@ type Attachment = {
   url?: string;
 };
 
-const field = "field";
 
 function FileList({ items, canEdit }: { items: Attachment[]; canEdit: boolean }) {
   if (!items.length) return null;
@@ -74,7 +76,7 @@ async function ProfileContent() {
   const [{ data: athlete }, { data: findingRows }, { data: fileRows }] = await Promise.all([
     supabase
       .from("athletes")
-      .select("id, name, sport, primary_event, goals, bio, birth_year")
+      .select("id, name, sport, primary_event, goals, bio, birth_year, photo_path")
       .eq("id", membership.athlete.id)
       .single(),
     supabase.from("findings").select("id, date, title, source, status, body, shared_with_coach").eq("athlete_id", membership.athlete.id).order("date", { ascending: false }),
@@ -91,41 +93,37 @@ async function ProfileContent() {
     files.forEach((f) => (f.url = byPath.get(f.storage_path) ?? undefined));
   }
   const findings = (findingRows ?? []) as Finding[];
+  const photoUrl = await athletePhotoUrl(supabase, athlete.photo_path);
   const filesFor = (findingId: string | null) => files.filter((f) => f.finding_id === findingId);
 
   return (
     <>
       <AppHeader athleteName={athlete.name} role={role} />
       <main className="page space-y-10">
-        <section className="space-y-3">
-          <div>
-            <p className="eyebrow">Profile</p>
-            <h1 className="page-title">About {athlete.name.split(" ")[0]}</h1>
+        <section className="space-y-4">
+          <AthleteHero
+            name={athlete.name}
+            photoUrl={photoUrl}
+            sport={athlete.sport}
+            position={athlete.primary_event}
+            age={ageLabel(athlete.birth_year)}
+            eyebrow="Athlete profile"
+            action={role === "admin" ? <PhotoUpload athleteId={athlete.id} hasPhoto={Boolean(athlete.photo_path)} /> : undefined}
+          />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="card">
+              <h2 className="text-xs font-semibold tracking-wide text-muted uppercase">Goals</h2>
+              <p className="mt-1 text-sm whitespace-pre-wrap">{athlete.goals ?? "No goals written yet."}</p>
+            </div>
+            <div className="card">
+              <h2 className="text-xs font-semibold tracking-wide text-muted uppercase">Background</h2>
+              <p className="mt-1 text-sm whitespace-pre-wrap">{athlete.bio ?? "Nothing here yet."}</p>
+            </div>
           </div>
-          <dl className="card grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
-            <div><dt className="text-xs font-semibold tracking-wide text-muted uppercase">Sport</dt><dd>{athlete.sport ?? "—"}</dd></div>
-            <div><dt className="text-xs font-semibold tracking-wide text-muted uppercase">Event / position</dt><dd>{athlete.primary_event ?? "—"}</dd></div>
-            <div><dt className="text-xs font-semibold tracking-wide text-muted uppercase">Born</dt><dd>{athlete.birth_year ?? "—"}</dd></div>
-            <div className="col-span-2 sm:col-span-4"><dt className="text-xs font-semibold tracking-wide text-muted uppercase">Goals</dt><dd className="whitespace-pre-wrap">{athlete.goals ?? "—"}</dd></div>
-            <div className="col-span-2 sm:col-span-4"><dt className="text-xs font-semibold tracking-wide text-muted uppercase">Background</dt><dd className="whitespace-pre-wrap">{athlete.bio ?? "—"}</dd></div>
-          </dl>
           {role === "admin" ? (
             <details className="card text-sm">
               <summary className="min-h-8 cursor-pointer font-semibold">Edit profile</summary>
-              <form action={updateBio} className="mt-3 space-y-3">
-                <input type="hidden" name="athlete_id" value={athlete.id} />
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <label className="label">Sport<input name="sport" defaultValue={athlete.sport ?? ""} className={field} /></label>
-                  <label className="label">Event / position<input name="primary_event" defaultValue={athlete.primary_event ?? ""} className={field} /></label>
-                  <label className="label">Birth year<input name="birth_year" type="number" min={1990} max={2030} defaultValue={athlete.birth_year ?? ""} className={field} /></label>
-                </div>
-                <label className="block">Goals<textarea name="goals" rows={2} defaultValue={athlete.goals ?? ""} className={field} /></label>
-                <label className="block">
-                  Background (the whole team, including the coach, sees this; put medical detail in a finding instead)
-                  <textarea name="bio" rows={4} defaultValue={athlete.bio ?? ""} className={field} />
-                </label>
-                <button className="btn-primary">Save</button>
-              </form>
+              <EditProfileForm athlete={athlete} />
             </details>
           ) : null}
         </section>

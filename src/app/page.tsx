@@ -3,6 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AppHeader } from "@/components/app-header";
 import { getCurrentMembership } from "@/lib/team";
+import { AthleteHero } from "@/components/athlete-hero";
+import { ageLabel, athletePhotoUrl } from "@/lib/athlete-photo";
 import { COACHES, initials } from "@/lib/coaches";
 import { ChevronRight, ClipsIcon, UploadIcon } from "@/components/icons";
 
@@ -33,7 +35,7 @@ async function HomeContent() {
   }
 
   const { athlete, role } = membership;
-  const [{ data: tests }, { data: restriction }, { data: recentClips }] = await Promise.all([
+  const [{ data: tests }, { data: restriction }, { data: recentClips }, { data: details }] = await Promise.all([
     supabase
       .from("speed_tests")
       .select("test, seconds, date")
@@ -48,7 +50,9 @@ async function HomeContent() {
       .order("recorded_on", { ascending: false })
       .order("created_at", { ascending: false })
       .limit(5),
+    supabase.from("athletes").select("photo_path, birth_year").eq("id", athlete.id).maybeSingle(),
   ]);
+  const photoUrl = await athletePhotoUrl(supabase, details?.photo_path);
 
   // Latest result per test
   const latest = new Map<string, { seconds: number; date: string }>();
@@ -60,10 +64,15 @@ async function HomeContent() {
     <>
       <AppHeader athleteName={athlete.name} role={role} />
       <main className="page space-y-8">
-        <div>
-          <p className="eyebrow">{role === "coach" ? "Coach view" : "Dashboard"}</p>
-          <h1 className="page-title">{role === "coach" ? `Reviewing ${first}` : `${first}'s progress`}</h1>
-        </div>
+        <AthleteHero
+          name={athlete.name}
+          photoUrl={photoUrl}
+          sport={athlete.sport}
+          position={athlete.primary_event}
+          age={ageLabel(details?.birth_year)}
+          eyebrow={role === "coach" ? `Reviewing ${first}` : `${first}'s progress`}
+          compact
+        />
 
         {restriction ? (
           <section className="flex gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
