@@ -48,3 +48,6 @@ export const UploadIcon = (p: SVGProps<SVGSVGElement>) => (
 export const ChatIcon = (p: SVGProps<SVGSVGElement>) => (
   <Svg {...p}><path d="M4 5h16v11H9l-5 4z" /></Svg>
 );
+export const LogIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Svg {...p}><rect x="5" y="4" width="14" height="17" rx="2.5" /><path d="M9 4V3h6v1" /><path d="M8 13h2l1.5-3 2 5 1.5-2h1" /></Svg>
+);

@@ -1,0 +1,143 @@
+import { CATEGORY_CHIP } from "@/lib/clips";
+
+// The family is in Los Angeles. Dates are stored as plain dates, so "today"
+// must be the family's today, not the server's (UTC).
+export const APP_TIME_ZONE = "America/Los_Angeles";
+
+export function todayISO(now = new Date()) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: APP_TIME_ZONE }).format(now); // YYYY-MM-DD
+}
+
+export function addDays(iso: string, days: number) {
+  const d = new Date(`${iso}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Monday of the week that contains `iso`. */
+export function weekStart(iso: string) {
+  const day = new Date(`${iso}T12:00:00Z`).getUTCDay(); // 0 = Sunday
+  return addDays(iso, -((day + 6) % 7));
+}
+
+export function shortDate(iso: string) {
+  return new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+}
+
+export function weekdayDate(iso: string) {
+  return new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+export const SESSION_KINDS = [
+  "practice",
+  "game",
+  "drill",
+  "personal_training",
+  "physical_therapy",
+  "corrective",
+  "other",
+] as const;
+export type SessionKind = (typeof SESSION_KINDS)[number];
+
+export const SESSION_LABEL: Record<SessionKind, string> = {
+  practice: "Team practice",
+  game: "Game",
+  drill: "Speed & drills",
+  personal_training: "Personal training",
+  physical_therapy: "Physical therapy",
+  corrective: "Corrective exercise",
+  other: "Other",
+};
+
+export const SESSION_CHIP: Record<SessionKind, string> = {
+  practice: "bg-lime-100 text-lime-800 dark:bg-lime-950 dark:text-lime-200",
+  game: CATEGORY_CHIP.game,
+  drill: CATEGORY_CHIP.drill,
+  personal_training: CATEGORY_CHIP.personal_training,
+  physical_therapy: CATEGORY_CHIP.physical_therapy,
+  corrective: CATEGORY_CHIP.corrective,
+  other: "bg-stone-200 text-stone-800 dark:bg-stone-800 dark:text-stone-200",
+};
+
+export function isSessionKind(v: unknown): v is SessionKind {
+  return typeof v === "string" && (SESSION_KINDS as readonly string[]).includes(v);
+}
+
+// Session effort on the CR-10 scale used for session RPE.
+export const EFFORT_LABEL: Record<number, string> = {
+  1: "Very easy",
+  2: "Easy",
+  3: "Moderate",
+  4: "Somewhat hard",
+  5: "Hard",
+  6: "Hard",
+  7: "Very hard",
+  8: "Very hard",
+  9: "Very hard",
+  10: "Max effort",
+};
+
+export type SessionRow = {
+  id: string;
+  date: string;
+  kind: SessionKind;
+  minutes: number;
+  rpe: number;
+  notes: string | null;
+  created_by: string | null;
+};
+
+/** Session load = minutes × effort (session-RPE method). */
+export const sessionLoad = (s: Pick<SessionRow, "minutes" | "rpe">) => s.minutes * s.rpe;
+
+export type WeekLoad = { start: string; load: number; minutes: number; sessions: number };
+
+/** Load per Monday-to-Sunday week, oldest first, ending with the week of `today`. */
+export function weeklyLoads(sessions: SessionRow[], today: string, weeks: number): WeekLoad[] {
+  const current = weekStart(today);
+  const out: WeekLoad[] = [];
+  for (let i = weeks - 1; i >= 0; i--) out.push({ start: addDays(current, -7 * i), load: 0, minutes: 0, sessions: 0 });
+  const byStart = new Map(out.map((w) => [w.start, w]));
+  for (const s of sessions) {
+    const w = byStart.get(weekStart(s.date));
+    if (!w) continue;
+    w.load += sessionLoad(s);
+    w.minutes += s.minutes;
+    w.sessions += 1;
+  }
+  return out;
+}
+
+/**
+ * Compares this week with the average of the four weeks before it. Only
+ * speaks up once there are at least two earlier weeks with training logged,
+ * so a first week of logging doesn't look like a spike.
+ */
+export function loadCheck(weeks: WeekLoad[]) {
+  const current = weeks[weeks.length - 1];
+  const previous = weeks.slice(-5, -1).filter((w) => w.load > 0);
+  if (previous.length < 2) return { average: null, ratio: null, high: false };
+  const average = Math.round(previous.reduce((sum, w) => sum + w.load, 0) / previous.length);
+  const ratio = average > 0 ? current.load / average : null;
+  return { average, ratio, high: ratio !== null && ratio >= 1.3 };
+}
+
+export type CheckinRow = {
+  id: string;
+  date: string;
+  back_pain: number;
+  soreness: number | null;
+  fatigue: number | null;
+  sleep_hours: number | null;
+  note: string | null;
+};
+
+/** 0-3 low, 4-6 moderate, 7-10 high. */
+export function painLevel(v: number) {
+  return v >= 7 ? "high" : v >= 4 ? "moderate" : "low";
+}

@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { Role } from "@/lib/roles";
-import { ClipsIcon, CoachesIcon, HomeIcon, ProfileIcon, TeamIcon } from "./icons";
+import { ClipsIcon, CoachesIcon, HomeIcon, LogIcon, ProfileIcon, TeamIcon } from "./icons";
 
 function items(role: Role) {
   return [
     { href: "/", label: "Home", Icon: HomeIcon },
     { href: "/clips", label: role === "coach" ? "Review" : "Clips", Icon: ClipsIcon },
+    ...(role === "coach" ? [] : [{ href: "/log", label: "Log", Icon: LogIcon }]),
     { href: "/profile", label: "Profile", Icon: ProfileIcon },
     { href: "/coaches", label: "Coaches", Icon: CoachesIcon },
     ...(role === "admin" ? [{ href: "/team", label: "Team", Icon: TeamIcon }] : []),

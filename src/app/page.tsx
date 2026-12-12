@@ -6,7 +6,8 @@ import { getCurrentMembership } from "@/lib/team";
 import { AthleteHero } from "@/components/athlete-hero";
 import { ageLabel, athletePhotoUrl } from "@/lib/athlete-photo";
 import { COACHES, initials } from "@/lib/coaches";
-import { ChevronRight, ClipsIcon, UploadIcon } from "@/components/icons";
+import { ChevronRight, ClipsIcon, LogIcon, UploadIcon } from "@/components/icons";
+import { todayISO } from "@/lib/tracking";
 
 const TEST_LABEL: Record<string, string> = {
   "10m": "10 m",
@@ -53,6 +54,16 @@ async function HomeContent() {
     supabase.from("athletes").select("photo_path, birth_year").eq("id", athlete.id).maybeSingle(),
   ]);
   const photoUrl = await athletePhotoUrl(supabase, details?.photo_path);
+  const today = todayISO();
+  const { data: todaysCheckin } =
+    role === "coach"
+      ? { data: null }
+      : await supabase
+          .from("checkins")
+          .select("back_pain")
+          .eq("athlete_id", athlete.id)
+          .eq("date", today)
+          .maybeSingle();
 
   // Latest result per test
   const latest = new Map<string, { seconds: number; date: string }>();
@@ -82,6 +93,27 @@ async function HomeContent() {
               {restriction as string}
             </p>
           </section>
+        ) : null}
+
+        {role !== "coach" ? (
+          <Link href="/log" className="card flex items-center gap-3 hover:bg-surface-2">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
+              <LogIcon className="size-5" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-medium">
+                {todaysCheckin ? "Today's check-in done" : "Today's check-in"}
+              </span>
+              <span className="block text-xs text-muted">
+                {todaysCheckin
+                  ? `Back pain ${todaysCheckin.back_pain} · log a session or see the weekly load`
+                  : role === "pt"
+                    ? "Not logged yet today"
+                    : "Back pain, soreness, sleep · 20 seconds"}
+              </span>
+            </span>
+            <ChevronRight className="size-5 text-muted" />
+          </Link>
         ) : null}
 
         <section>
