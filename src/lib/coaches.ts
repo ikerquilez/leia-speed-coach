@@ -45,14 +45,17 @@ export const COACHES: Coach[] = [
     inApp: "Reviews the clips shared with him and leaves comments pinned to the exact moment in the video.",
   },
   {
-    slug: "la-ortho-peds-pt",
-    name: "LA Orthopedic and Pediatric Physical Therapy",
+    slug: "jay-semel",
+    name: "Jay Semel, PT, DPT",
     role: "Physical therapy",
-    monogram: "PT",
+    organization: "Co-founder, LA Orthopedic and Pediatric Physical Therapy",
+    photo: "/coaches/jay-semel.jpg",
     focus: ["Injury prevention", "Return to sport", "Strength and mobility"],
-    bio: null,
-    credentials: [],
+    bio:
+      "Jay co-founded LA Orthopedic and Pediatric Physical Therapy with a passion for helping children reach their full potential. A magna cum laude graduate and valedictorian of his physical therapy program, he began in the hospital setting before focusing on pediatrics.\n\nHe treats infants and children with orthopedic and neurological conditions, combining neuro-developmental treatment (NDT), manual therapy, strengthening, stretching and taping.",
+    credentials: ["Doctor of Physical Therapy (DPT)", "Valedictorian, magna cum laude"],
     inApp: "Records findings and goals, and sets any training restrictions the coach should follow.",
+    links: [{ label: "laoppt.com", href: "https://laoppt.com/about" }],
   },
 ];
 
