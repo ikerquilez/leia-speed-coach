@@ -42,7 +42,7 @@ async function HomeContent() {
     supabase.rpc("coach_restriction", { p_athlete: athlete.id }),
     supabase
       .from("clips")
-      .select("id, drill, recorded_on")
+      .select("id, title, recorded_on")
       .eq("athlete_id", athlete.id)
       .order("recorded_on", { ascending: false })
       .order("created_at", { ascending: false })
@@ -111,7 +111,7 @@ async function HomeContent() {
                       <ClipsIcon className="size-5" />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-medium">{c.drill ?? "Clip"}</span>
+                      <span className="block truncate font-medium">{c.title}</span>
                       <span className="block text-xs text-muted">{c.recorded_on}</span>
                     </span>
                     <ChevronRight className="size-5 text-muted" />
