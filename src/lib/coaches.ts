@@ -11,6 +11,8 @@ export type Coach = {
   role: string;
   organization?: string;
   photo?: string;
+  /** Optional wide action shot shown at the top of the card. */
+  actionPhoto?: string;
   /** Letters shown when there is no photo. Defaults to initials. */
   monogram?: string;
   /** Short list of what they focus on with Leia. */
@@ -28,9 +30,18 @@ export const COACHES: Coach[] = [
     slug: "alvin-harrison",
     name: "Alvin Harrison",
     role: "Sprint coach",
+    organization: "Head coach, D1 Training Northridge",
+    photo: "/coaches/alvin-harrison.jpg",
+    actionPhoto: "/coaches/alvin-harrison-running.jpg",
     focus: ["Sprint mechanics", "Acceleration and top speed", "Clip review"],
-    bio: null,
-    credentials: ["Olympic sprinter"],
+    bio:
+      "Alvin Harrison is a three-time Olympic medalist in the 400 meters. He won gold with Team USA's 4×400 m relay at both the 1996 Atlanta and 2000 Sydney Olympics, and silver in the individual 400 m in Sydney. His 400 m personal best is 44.09 seconds.\n\nSince retiring from competition he has coached high-performance athletes, including leading the Dominican Republic's Olympic development program in athletics and working in NFL and NBA performance programs. He is now head coach at D1 Training Northridge.",
+    credentials: [
+      "Olympic gold · 4×400 m relay, Atlanta 1996",
+      "Olympic gold · 4×400 m relay, Sydney 2000",
+      "Olympic silver · 400 m, Sydney 2000",
+      "400 m best · 44.09 s",
+    ],
     inApp: "Reviews the clips shared with him and leaves comments pinned to the exact moment in the video.",
   },
   {
