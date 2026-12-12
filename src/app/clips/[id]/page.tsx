@@ -23,7 +23,7 @@ async function ClipContent({ params }: { params: PageProps<"/clips/[id]">["param
 
   const { data: clip } = await supabase
     .from("clips")
-    .select("id, athlete_id, storage_path, title, category, created_by, recorded_on, drill, camera_angle, notes, shared_with_coach, created_at")
+    .select("id, athlete_id, storage_path, title, category, created_by, recorded_on, drill, camera_angle, notes, shared_with_coach, created_at, media_type, needs_review, thumb_path")
     .eq("id", id)
     .maybeSingle<Clip>();
   if (!clip) notFound();
@@ -73,12 +73,14 @@ async function ClipContent({ params }: { params: PageProps<"/clips/[id]">["param
           <ClipReview
             clipId={clip.id}
             src={signed.signedUrl}
+            photo={clip.media_type === "photo"}
+            alt={clip.title}
             comments={comments}
             allowDownload={role !== "coach"}
             canModerate={role === "admin"}
           />
         ) : (
-          <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-200">The video file couldn&apos;t be loaded.</p>
+          <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-200">The file couldn&apos;t be loaded.</p>
         )}
 
         {role === "admin" || (clip.created_by === userId && role !== "coach") ? <EditDetails clip={clip} /> : null}
@@ -94,7 +96,7 @@ async function ClipContent({ params }: { params: PageProps<"/clips/[id]">["param
             </form>
             <form action={deleteClip}>
               <input type="hidden" name="clip_id" value={clip.id} />
-              <button className="link-danger min-h-11 text-sm">Delete clip</button>
+              <button className="link-danger min-h-11 text-sm">{clip.media_type === "photo" ? "Delete photo" : "Delete clip"}</button>
             </form>
           </section>
         ) : null}
