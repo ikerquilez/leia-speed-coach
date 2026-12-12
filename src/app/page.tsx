@@ -142,7 +142,7 @@ async function HomeContent() {
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {COACHES.map((c) => (
               <li key={c.slug}>
-                <Link href="/coaches" className="card flex items-center gap-3 hover:bg-surface-2">
+                <Link href={`/coaches/${c.slug}`} className="card flex items-center gap-3 hover:bg-surface-2">
                   {c.photo ? (
                     <Image src={c.photo} alt="" width={44} height={44} className="size-11 shrink-0 rounded-xl object-cover" />
                   ) : (
