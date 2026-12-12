@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { STATUSES, type Status } from "@/lib/profile";
+import { PHOTO_BUCKET } from "@/lib/athlete-photo";
 
 // Row-level security decides who may do each of these.
 
@@ -11,20 +12,49 @@ function text(form: FormData, key: string) {
   return v || null;
 }
 
-export async function updateBio(form: FormData) {
+export type SaveState = { ok: boolean; message: string } | null;
+
+export async function updateBio(_prev: SaveState, form: FormData): Promise<SaveState> {
   const supabase = await createClient();
-  const year = Number(form.get("birth_year"));
-  await supabase
+  const raw = String(form.get("birth_year") ?? "").trim();
+  const year = Number(raw);
+  if (raw && !(Number.isInteger(year) && year >= 1990 && year <= 2030)) {
+    return { ok: false, message: "Birth year should be a year between 1990 and 2030." };
+  }
+  const { data, error } = await supabase
     .from("athletes")
     .update({
       sport: text(form, "sport"),
       primary_event: text(form, "primary_event"),
       goals: text(form, "goals"),
       bio: text(form, "bio"),
-      birth_year: Number.isInteger(year) && year > 0 ? year : null,
+      birth_year: raw ? year : null,
     })
-    .eq("id", String(form.get("athlete_id")));
+    .eq("id", String(form.get("athlete_id")))
+    .select("id");
+  if (error || !data?.length) return { ok: false, message: "Couldn't save the profile. Try again." };
   revalidatePath("/profile");
+  revalidatePath("/");
+  return { ok: true, message: "Saved." };
+}
+
+// Points the athlete at a newly uploaded photo and removes the old file.
+export async function setAthletePhoto(athleteId: string, path: string): Promise<string | null> {
+  if (!path.startsWith(`${athleteId}/`)) return "Invalid photo.";
+  const supabase = await createClient();
+  const { data: before } = await supabase.from("athletes").select("photo_path").eq("id", athleteId).single();
+  const { data, error } = await supabase
+    .from("athletes")
+    .update({ photo_path: path })
+    .eq("id", athleteId)
+    .select("id");
+  if (error || !data?.length) return "Couldn't save the photo.";
+  if (before?.photo_path && before.photo_path !== path) {
+    await supabase.storage.from(PHOTO_BUCKET).remove([before.photo_path]);
+  }
+  revalidatePath("/profile");
+  revalidatePath("/");
+  return null;
 }
 
 export async function setFindingStatus(form: FormData) {
