@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AppHeader } from "@/components/app-header";
@@ -142,9 +143,13 @@ async function HomeContent() {
             {COACHES.map((c) => (
               <li key={c.slug}>
                 <Link href="/coaches" className="card flex items-center gap-3 hover:bg-surface-2">
-                  <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-ink font-display text-lg font-bold text-accent">
-                    {c.monogram ?? initials(c.name)}
-                  </span>
+                  {c.photo ? (
+                    <Image src={c.photo} alt="" width={44} height={44} className="size-11 shrink-0 rounded-xl object-cover" />
+                  ) : (
+                    <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-ink font-display text-lg font-bold text-accent">
+                      {c.monogram ?? initials(c.name)}
+                    </span>
+                  )}
                   <span className="min-w-0">
                     <span className="block font-medium leading-snug">{c.name}</span>
                     <span className="block text-xs text-muted">{c.role}</span>

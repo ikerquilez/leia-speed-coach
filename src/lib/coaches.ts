@@ -28,9 +28,12 @@ export const COACHES: Coach[] = [
     slug: "alvin-harrison",
     name: "Alvin Harrison",
     role: "Sprint coach",
+    organization: "Head coach, D1 Training Northridge",
+    photo: "/coaches/alvin-harrison.jpg",
     focus: ["Sprint mechanics", "Acceleration and top speed", "Clip review"],
-    bio: null,
-    credentials: ["Olympic sprinter"],
+    bio:
+      "Alvin Harrison is a two-time Olympic medalist in the 400 meters. He won gold with Team USA's 4×400 m relay at the 1996 Atlanta Olympics and silver in the individual 400 m at the 2000 Sydney Olympics. His 400 m personal best is 44.09 seconds.\n\nSince retiring from competition he has coached high-performance athletes, including leading the Dominican Republic's Olympic development program in athletics and working in NFL and NBA performance programs. He is now head coach at D1 Training Northridge.",
+    credentials: ["Olympic gold · 4×400 m relay, Atlanta 1996", "Olympic silver · 400 m, Sydney 2000", "400 m best · 44.09 s"],
     inApp: "Reviews the clips shared with him and leaves comments pinned to the exact moment in the video.",
   },
   {
