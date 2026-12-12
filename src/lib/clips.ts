@@ -67,6 +67,40 @@ export const ANGLE_LABEL: Record<Angle, string> = {
   game: "Game footage",
 };
 
+export type MediaType = "video" | "photo";
+
+export const PHOTO_EXTENSIONS = ["jpg", "jpeg", "png", "webp", "heic", "heif"];
+
+/** Photo or video, from the browser's type or (when a phone leaves it blank) the file extension. */
+export function mediaTypeOf(file: { name: string; type: string }): MediaType | null {
+  if (file.type.startsWith("video/")) return "video";
+  if (file.type.startsWith("image/")) return "photo";
+  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+  if (PHOTO_EXTENSIONS.includes(ext)) return "photo";
+  if (["mp4", "mov", "m4v", "webm"].includes(ext)) return "video";
+  return null;
+}
+
+const CONTENT_TYPE: Record<string, string> = {
+  mov: "video/quicktime",
+  mp4: "video/mp4",
+  m4v: "video/mp4",
+  webm: "video/webm",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  heic: "image/heic",
+  heif: "image/heif",
+};
+
+/** A content type the clips bucket accepts, or null when the file isn't one we take. */
+export function contentTypeOf(file: { name: string; type: string }): string | null {
+  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+  if (Object.values(CONTENT_TYPE).includes(file.type)) return file.type;
+  return CONTENT_TYPE[ext] ?? null;
+}
+
 export type Clip = {
   id: string;
   athlete_id: string;
@@ -80,6 +114,9 @@ export type Clip = {
   notes: string | null;
   shared_with_coach: boolean;
   created_at: string;
+  media_type: MediaType;
+  needs_review: boolean;
+  thumb_path: string | null;
 };
 
 export function formatTime(seconds: number) {
