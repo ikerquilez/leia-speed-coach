@@ -83,6 +83,12 @@ async function ClipContent({ params }: { params: PageProps<"/clips/[id]">["param
           <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-200">The file couldn&apos;t be loaded.</p>
         )}
 
+        {clip.media_type !== "photo" ? (
+          <Link href={`/clips/compare?a=${clip.id}`} className="btn-secondary w-full sm:w-auto">
+            Compare side by side with another clip
+          </Link>
+        ) : null}
+
         {role === "admin" || (clip.created_by === userId && role !== "coach") ? <EditDetails clip={clip} /> : null}
 
         {role === "admin" ? (

@@ -6,22 +6,20 @@ import { ChevronRight } from "@/components/icons";
 import { getCurrentMembership } from "@/lib/team";
 import {
   addDays,
-  loadCheck,
   painLevel,
   SESSION_CHIP,
   SESSION_LABEL,
   sessionLoad,
-  shortDate,
   todayISO,
   weekdayDate,
   weeklyLoads,
   weekStart,
   type CheckinRow,
   type SessionRow,
-  type WeekLoad,
 } from "@/lib/tracking";
 import { CheckinForm } from "./checkin-form";
 import { deleteSession } from "./actions";
+import { LoadChart } from "./load-chart";
 
 export const metadata = { title: "Log" };
 
@@ -114,94 +112,6 @@ function PainChart({ checkins, today, canWrite }: { checkins: CheckinRow[]; toda
   );
 }
 
-function LoadChart({ weeks }: { weeks: WeekLoad[] }) {
-  const current = weeks[weeks.length - 1];
-  const { average, ratio, high } = loadCheck(weeks);
-  const max = Math.max(...weeks.map((w) => w.load), average ?? 0, 1);
-
-  return (
-    <section className="card">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="section-title">Weekly load</h2>
-        <span className="text-xs text-muted">minutes × effort</span>
-      </div>
-      <div className="mt-2 flex flex-wrap items-end gap-x-6 gap-y-1">
-        <div>
-          <div className="text-xs text-muted">This week</div>
-          <div className="font-display text-4xl leading-none font-bold tabular-nums">{fmt(current.load)}</div>
-        </div>
-        <div className="text-sm text-muted">
-          {current.sessions} session{current.sessions === 1 ? "" : "s"} · {current.minutes} min
-          {average !== null ? (
-            <>
-              <br />
-              4-week average {fmt(average)}
-              {ratio !== null ? ` (${ratio >= 1 ? "+" : ""}${Math.round((ratio - 1) * 100)}%)` : ""}
-            </>
-          ) : null}
-        </div>
-      </div>
-
-      {high ? (
-        <p className="mt-3 flex gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
-          <span aria-hidden="true">⚠︎</span>
-          <span>
-            <strong>Big jump this week.</strong> Load is well above her recent average. Worth checking how her back feels
-            and talking to the PT before adding more.
-          </span>
-        </p>
-      ) : null}
-
-      <div className="relative mt-4 h-32">
-        {average !== null ? (
-          <div
-            className="pointer-events-none absolute inset-x-0 border-t border-dashed border-muted/60"
-            style={{ bottom: `${(average / max) * 100}%` }}
-          >
-            <span className="absolute -top-4 right-0 text-[10px] text-muted">avg</span>
-          </div>
-        ) : null}
-        <div className="grid h-full items-end gap-2" style={{ gridTemplateColumns: `repeat(${weeks.length}, minmax(0, 1fr))` }}>
-          {weeks.map((w, i) => {
-            const isCurrent = i === weeks.length - 1;
-            return (
-              <div
-                key={w.start}
-                title={`Week of ${shortDate(w.start)}: load ${fmt(w.load)}, ${w.sessions} sessions, ${w.minutes} min`}
-                className="flex h-full flex-col justify-end"
-              >
-                {isCurrent && w.load > 0 ? (
-                  <span className="mb-0.5 text-center text-[10px] font-semibold tabular-nums">{fmt(w.load)}</span>
-                ) : null}
-                <span
-                  className={`block w-full rounded-t-[4px] ${isCurrent ? "bg-accent" : "bg-ink/25 dark:bg-white/25"}`}
-                  style={{ height: w.load ? `${Math.max((w.load / max) * 100, 2)}%` : "2px" }}
-                />
-              </div>
-            );
-          })}
-        </div>
-      </div>
-      <div className="mt-1 grid gap-2 border-t border-line pt-1 text-center text-[10px] text-muted" style={{ gridTemplateColumns: `repeat(${weeks.length}, minmax(0, 1fr))` }}>
-        {weeks.map((w, i) => (
-          <span key={w.start}>{i === weeks.length - 1 ? "This wk" : shortDate(w.start)}</span>
-        ))}
-      </div>
-      <table className="sr-only">
-        <caption>Training load by week</caption>
-        <tbody>
-          {weeks.map((w) => (
-            <tr key={w.start}>
-              <th scope="row">Week of {w.start}</th>
-              <td>{w.load}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </section>
-  );
-}
-
 function MissedDayLink({ today }: { today: string }) {
   return (
     <Link href={`/log/checkin?date=${addDays(today, -1)}`} className="link mt-4 inline-block text-sm">
@@ -260,7 +170,7 @@ function TodayCheckin({
   }
 
   return (
-    <section className="card">
+    <section id="checkin" className="card scroll-mt-4">
       <h2 className="section-title">Today&apos;s check-in</h2>
       <p className="mb-4 text-sm text-muted">Takes 20 seconds. Only the family and the PT see it.</p>
       <CheckinForm athleteId={athleteId} date={today} existing={null} />
@@ -317,10 +227,19 @@ async function LogContent() {
             <ChevronRight className="size-5 text-muted" />
           </Link>
           {role === "admin" || role === "pt" ? (
-            <Link href="/log/pt" className="card flex items-center justify-between gap-2 py-3 hover:bg-surface-2">
-              <span className="font-medium">PT notes</span>
-              <ChevronRight className="size-5 text-muted" />
-            </Link>
+            <>
+              <Link href="/log/pt" className="card flex items-center justify-between gap-2 py-3 hover:bg-surface-2">
+                <span className="font-medium">PT notes</span>
+                <ChevronRight className="size-5 text-muted" />
+              </Link>
+              <Link href="/log/summary" className="card col-span-2 flex items-center justify-between gap-2 py-3 hover:bg-surface-2">
+                <span>
+                  <span className="block font-medium">Weekly summary</span>
+                  <span className="block text-xs text-muted">Share with the PT, coach or family</span>
+                </span>
+                <ChevronRight className="size-5 text-muted" />
+              </Link>
+            </>
           ) : null}
         </nav>
 

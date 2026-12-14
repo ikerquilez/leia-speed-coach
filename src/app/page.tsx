@@ -6,8 +6,9 @@ import { getCurrentMembership } from "@/lib/team";
 import { AthleteHero } from "@/components/athlete-hero";
 import { ageLabel, athletePhotoUrl } from "@/lib/athlete-photo";
 import { COACHES, COACH_GROUPS, initials } from "@/lib/coaches";
-import { ChevronRight, ClipsIcon, LogIcon, UploadIcon } from "@/components/icons";
-import { TEST_LABEL, todayISO } from "@/lib/tracking";
+import { ChevronRight, ClipsIcon, UploadIcon } from "@/components/icons";
+import { TEST_LABEL } from "@/lib/tracking";
+import { AtAGlance } from "@/components/at-a-glance";
 
 
 async function HomeContent() {
@@ -48,17 +49,6 @@ async function HomeContent() {
     supabase.from("athletes").select("photo_path, birth_year").eq("id", athlete.id).maybeSingle(),
   ]);
   const photoUrl = await athletePhotoUrl(supabase, details?.photo_path);
-  const today = todayISO();
-  const { data: todaysCheckin } =
-    role === "coach"
-      ? { data: null }
-      : await supabase
-          .from("checkins")
-          .select("back_pain")
-          .eq("athlete_id", athlete.id)
-          .eq("date", today)
-          .maybeSingle();
-
   // Latest result per test
   const latest = new Map<string, { seconds: number; date: string }>();
   for (const t of tests ?? []) if (!latest.has(t.test)) latest.set(t.test, t);
@@ -90,24 +80,7 @@ async function HomeContent() {
         ) : null}
 
         {role !== "coach" ? (
-          <Link href="/log" className="card flex items-center gap-3 hover:bg-surface-2">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
-              <LogIcon className="size-5" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block font-medium">
-                {todaysCheckin ? "Today's check-in done" : "Today's check-in"}
-              </span>
-              <span className="block text-xs text-muted">
-                {todaysCheckin
-                  ? `Back pain ${todaysCheckin.back_pain} · log a session or see the weekly load`
-                  : role === "pt"
-                    ? "Not logged yet today"
-                    : "Back pain, soreness, sleep · 20 seconds"}
-              </span>
-            </span>
-            <ChevronRight className="size-5 text-muted" />
-          </Link>
+          <AtAGlance supabase={supabase} athleteId={athlete.id} canCheckIn={role === "admin" || role === "athlete"} />
         ) : null}
 
         <section>
