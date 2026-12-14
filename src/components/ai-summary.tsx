@@ -47,14 +47,22 @@ export function AiSummary({
   }
   if (status === "done" && summary) {
     return (
-      <div className="mt-2 rounded-lg border border-line bg-surface-2 p-3 text-sm">
-        <p className="text-xs font-semibold tracking-wide text-muted uppercase">{label}</p>
-        <p className="mt-1 whitespace-pre-wrap">{summary}</p>
-        <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-muted">
-          <span>Written by AI from {source}. Check the original for anything important.</span>
-          {redo}
+      <details className="group mt-2 rounded-lg border border-line bg-surface-2 text-sm">
+        <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 px-3 py-2 [&::-webkit-details-marker]:hidden">
+          <span className="text-xs font-semibold tracking-wide text-muted uppercase">{label}</span>
+          <span className="min-w-0 flex-1 truncate text-xs text-muted group-open:hidden">{preview(summary)}</span>
+          <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" className="ml-auto size-4 shrink-0 text-muted transition-transform group-open:rotate-180">
+            <path fillRule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.17l3.71-3.94a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06z" clipRule="evenodd" />
+          </svg>
+        </summary>
+        <div className="px-3 pb-3">
+          <p className="whitespace-pre-wrap">{summary}</p>
+          <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-muted">
+            <span>Written by AI from {source}. Check the original for anything important.</span>
+            {redo}
+          </div>
         </div>
-      </div>
+      </details>
     );
   }
   if ((status === "failed" || status === "skipped") && canEdit) {
@@ -66,4 +74,9 @@ export function AiSummary({
     );
   }
   return null;
+}
+
+// First line of the summary, shown next to the label while it is collapsed.
+function preview(text: string) {
+  return text.split("\n").find((l) => l.trim())?.replace(/^-\s*/, "") ?? "";
 }
