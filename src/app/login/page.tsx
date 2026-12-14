@@ -22,7 +22,7 @@ async function LoginContent({ searchParams }: PageProps<"/login">) {
       </div>
       {error ? (
         <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-200">
-          That sign-in link didn&apos;t work. It may have expired; request a new one.
+          That sign-in link didn&apos;t work. Links only work once, only the newest email&apos;s link works, and it has to open in the same browser where you asked for it. Request a new one below and type the code from the email instead.
         </p>
       ) : null}
       <div className="rounded-2xl bg-surface p-5 text-foreground">

@@ -95,20 +95,55 @@ export type SessionRow = {
 /** Session load = minutes × effort (session-RPE method). */
 export const sessionLoad = (s: Pick<SessionRow, "minutes" | "rpe">) => s.minutes * s.rpe;
 
-export type WeekLoad = { start: string; load: number; minutes: number; sessions: number };
+export type WeekLoad = {
+  start: string;
+  load: number;
+  minutes: number;
+  sessions: number;
+  /** Days with at least one session. */
+  days: number;
+  /** Minutes-weighted average effort, or null with no sessions. */
+  avgEffort: number | null;
+  hardest: { date: string; kind: SessionKind; load: number } | null;
+  byKind: { kind: SessionKind; minutes: number; load: number; sessions: number }[];
+};
 
 /** Load per Monday-to-Sunday week, oldest first, ending with the week of `today`. */
 export function weeklyLoads(sessions: SessionRow[], today: string, weeks: number): WeekLoad[] {
   const current = weekStart(today);
   const out: WeekLoad[] = [];
-  for (let i = weeks - 1; i >= 0; i--) out.push({ start: addDays(current, -7 * i), load: 0, minutes: 0, sessions: 0 });
-  const byStart = new Map(out.map((w) => [w.start, w]));
+  for (let i = weeks - 1; i >= 0; i--)
+    out.push({
+      start: addDays(current, -7 * i),
+      load: 0,
+      minutes: 0,
+      sessions: 0,
+      days: 0,
+      avgEffort: null,
+      hardest: null,
+      byKind: [],
+    });
+  const byStart = new Map(out.map((w) => [w.start, { week: w, days: new Set<string>(), kinds: new Map<SessionKind, WeekLoad["byKind"][number]>() }]));
   for (const s of sessions) {
-    const w = byStart.get(weekStart(s.date));
-    if (!w) continue;
-    w.load += sessionLoad(s);
+    const acc = byStart.get(weekStart(s.date));
+    if (!acc) continue;
+    const { week: w } = acc;
+    const load = sessionLoad(s);
+    w.load += load;
     w.minutes += s.minutes;
     w.sessions += 1;
+    acc.days.add(s.date);
+    if (!w.hardest || load > w.hardest.load) w.hardest = { date: s.date, kind: s.kind, load };
+    const k = acc.kinds.get(s.kind) ?? { kind: s.kind, minutes: 0, load: 0, sessions: 0 };
+    k.minutes += s.minutes;
+    k.load += load;
+    k.sessions += 1;
+    acc.kinds.set(s.kind, k);
+  }
+  for (const { week: w, days, kinds } of byStart.values()) {
+    w.days = days.size;
+    w.avgEffort = w.minutes > 0 ? Math.round((w.load / w.minutes) * 10) / 10 : null;
+    w.byKind = [...kinds.values()].sort((a, b) => b.minutes - a.minutes);
   }
   return out;
 }
@@ -185,3 +220,10 @@ export type PtNoteRow = {
   share_restrictions_with_coach: boolean;
   created_by: string | null;
 };
+
+export function hoursMinutes(min: number) {
+  if (min < 60) return `${min} min`;
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  return m ? `${h} h ${m} min` : `${h} h`;
+}
