@@ -24,7 +24,7 @@ async function CoachContent({ params }: { params: PageProps<"/coaches/[slug]">["
       <AppHeader athleteName={membership.athlete.name} role={membership.role} />
       <main className="page space-y-4">
         <Link href="/coaches" className="-ml-1 inline-flex items-center gap-1 text-sm font-medium text-muted hover:text-foreground">
-          <ChevronLeft className="size-4" /> All coaches
+          <ChevronLeft className="size-4" /> Coaches and PT
         </Link>
         <CoachProfile coach={coach} />
       </main>

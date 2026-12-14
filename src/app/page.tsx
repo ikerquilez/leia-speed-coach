@@ -5,7 +5,7 @@ import { AppHeader } from "@/components/app-header";
 import { getCurrentMembership } from "@/lib/team";
 import { AthleteHero } from "@/components/athlete-hero";
 import { ageLabel, athletePhotoUrl } from "@/lib/athlete-photo";
-import { COACHES, initials } from "@/lib/coaches";
+import { COACHES, COACH_GROUPS, initials } from "@/lib/coaches";
 import { ChevronRight, ClipsIcon, LogIcon, UploadIcon } from "@/components/icons";
 import { todayISO } from "@/lib/tracking";
 
@@ -173,33 +173,42 @@ async function HomeContent() {
           ) : null}
         </section>
 
-        <section>
-          <div className="mb-3 flex items-end justify-between gap-3">
-            <h2 className="section-title">Coaches</h2>
-            <Link href="/coaches" className="link text-sm">
-              About them
-            </Link>
-          </div>
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {COACHES.map((c) => (
-              <li key={c.slug}>
-                <Link href={`/coaches/${c.slug}`} className="card flex items-center gap-3 hover:bg-surface-2">
-                  {c.photo ? (
-                    <Image src={c.photo} alt="" width={44} height={44} className="size-11 shrink-0 rounded-xl object-cover" />
-                  ) : (
-                    <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-ink font-display text-lg font-bold text-accent">
-                      {c.monogram ?? initials(c.name)}
-                    </span>
-                  )}
-                  <span className="min-w-0">
-                    <span className="block font-medium leading-snug">{c.name}</span>
-                    <span className="block text-xs text-muted">{c.role}</span>
-                  </span>
+        {COACH_GROUPS.map((g) => {
+          const people = COACHES.filter((c) => c.group === g.id);
+          if (!people.length) return null;
+          return (
+            <section key={g.id}>
+              <div className="mb-3 flex items-end justify-between gap-3">
+                <div>
+                  <h2 className="section-title">{g.title}</h2>
+                  <p className="text-xs text-muted">{g.blurb}</p>
+                </div>
+                <Link href="/coaches" className="link shrink-0 text-sm">
+                  See all
                 </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
+              </div>
+              <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {people.map((c) => (
+                  <li key={c.slug}>
+                    <Link href={`/coaches/${c.slug}`} className="card flex items-center gap-3 hover:bg-surface-2">
+                      {c.photo ? (
+                        <Image src={c.photo} alt="" width={44} height={44} className="size-11 shrink-0 rounded-xl object-cover" />
+                      ) : (
+                        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-ink font-display text-lg font-bold text-accent">
+                          {c.monogram ?? initials(c.name)}
+                        </span>
+                      )}
+                      <span className="min-w-0">
+                        <span className="block leading-snug font-medium">{c.name}</span>
+                        <span className="block text-xs text-muted">{c.organization ?? c.role}</span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })}
       </main>
     </>
   );
