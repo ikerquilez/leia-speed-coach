@@ -5,7 +5,7 @@ import { SOURCE_LABEL, STATUSES, STATUS_CLASS, STATUS_LABEL, fileSize, type Sour
 import { AddFilesButton, FindingForm } from "./finding-form";
 import { EditProfileForm } from "./edit-profile-form";
 import { PhotoUpload } from "./photo-upload";
-import { PdfSummary, type SummaryStatus } from "./pdf-summary";
+import { AiSummary, type SummaryStatus } from "@/components/ai-summary";
 import { AthleteHero } from "@/components/athlete-hero";
 import { ageLabel, athletePhotoUrl } from "@/lib/athlete-photo";
 import {
@@ -14,6 +14,7 @@ import {
   setAttachmentShared,
   setFindingShared,
   setFindingStatus,
+  summarizeAttachment,
 } from "./actions";
 
 export const metadata = { title: "Profile" };
@@ -73,7 +74,8 @@ function FileList({ items, canEdit }: { items: Attachment[]; canEdit: boolean })
           ) : null}
           </div>
           {isPdf(f) ? (
-            <PdfSummary
+            <AiSummary
+              run={summarizeAttachment}
               id={f.id}
               summary={f.summary}
               status={f.summary_status}

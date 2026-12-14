@@ -6,23 +6,30 @@ import { ChevronLeft } from "@/components/icons";
 import { getCurrentMembership } from "@/lib/team";
 import { todayISO, weekdayDate, type PtNoteRow } from "@/lib/tracking";
 import { PtNoteForm } from "./pt-note-form";
-import { deletePtNote } from "./actions";
+import { deletePtNote, explainNote } from "./actions";
+import { AiSummary, type SummaryStatus } from "@/components/ai-summary";
 
 export const metadata = { title: "PT notes" };
+// Plain-language explanations run as a server action from this page.
+export const maxDuration = 300;
 
 async function PtContent() {
-  const { supabase, membership } = await getCurrentMembership();
+  const { supabase, userId, membership } = await getCurrentMembership();
   if (!membership || (membership.role !== "admin" && membership.role !== "pt")) redirect("/log");
   const { athlete, role } = membership;
 
   const { data } = await supabase
     .from("pt_notes")
-    .select("id, date, note, restrictions, share_restrictions_with_coach, created_by")
+    .select("id, date, note, restrictions, share_restrictions_with_coach, created_by, plain_summary, plain_status, plain_error")
     .eq("athlete_id", athlete.id)
     .order("date", { ascending: false })
     .order("created_at", { ascending: false })
     .limit(50);
-  const notes = (data ?? []) as PtNoteRow[];
+  const notes = (data ?? []) as (PtNoteRow & {
+    plain_summary: string | null;
+    plain_status: SummaryStatus;
+    plain_error: string | null;
+  })[];
   const latest = notes[0] ?? null;
   const current = latest?.restrictions?.trim() || null;
   const shared = !!(current && latest?.share_restrictions_with_coach);
@@ -94,6 +101,18 @@ async function PtContent() {
                     ) : null}
                   </div>
                   {n.note ? <p className="mt-2 text-sm whitespace-pre-line">{n.note}</p> : null}
+                  {n.note?.trim() ? (
+                    <AiSummary
+                      run={explainNote}
+                      id={n.id}
+                      label="In plain words"
+                      source="the PT's note"
+                      summary={n.plain_summary}
+                      status={n.plain_status}
+                      error={n.plain_error}
+                      canEdit={role === "admin" || n.created_by === userId}
+                    />
+                  ) : null}
                   <p className="mt-2 text-xs text-muted">
                     Restriction: {n.restrictions?.trim() ? n.restrictions : "none"}
                     {n.restrictions?.trim() && n.share_restrictions_with_coach ? " · shared with coach" : ""}
