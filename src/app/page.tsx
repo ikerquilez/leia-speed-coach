@@ -7,14 +7,8 @@ import { AthleteHero } from "@/components/athlete-hero";
 import { ageLabel, athletePhotoUrl } from "@/lib/athlete-photo";
 import { COACHES, initials } from "@/lib/coaches";
 import { ChevronRight, ClipsIcon, LogIcon, UploadIcon } from "@/components/icons";
-import { todayISO } from "@/lib/tracking";
+import { TEST_LABEL, todayISO } from "@/lib/tracking";
 
-const TEST_LABEL: Record<string, string> = {
-  "10m": "10 m",
-  "20m": "20 m",
-  flying10m: "Flying 10 m",
-  "40yd": "40 yd",
-};
 
 async function HomeContent() {
   const { supabase, membership } = await getCurrentMembership();
@@ -117,7 +111,12 @@ async function HomeContent() {
         ) : null}
 
         <section>
-          <h2 className="section-title mb-3">Latest speed tests</h2>
+          <div className="mb-3 flex items-end justify-between gap-3">
+            <h2 className="section-title">Latest speed tests</h2>
+            <Link href="/tests" className="link text-sm">
+              {role === "coach" ? "Trends" : "Trends & add"}
+            </Link>
+          </div>
           {latest.size === 0 ? (
             <p className="card text-sm text-muted">No tests logged yet.</p>
           ) : (
@@ -125,7 +124,7 @@ async function HomeContent() {
               {[...latest].map(([test, t]) => (
                 <div key={test} className="card relative overflow-hidden">
                   <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1 bg-accent" />
-                  <div className="text-xs font-semibold tracking-wide text-muted uppercase">{TEST_LABEL[test] ?? test}</div>
+                  <div className="text-xs font-semibold tracking-wide text-muted uppercase">{TEST_LABEL[test as keyof typeof TEST_LABEL] ?? test}</div>
                   <div className="mt-1 font-display text-4xl leading-none font-bold tabular-nums">
                     {Number(t.seconds).toFixed(2)}
                     <span className="ml-0.5 text-lg text-muted">s</span>

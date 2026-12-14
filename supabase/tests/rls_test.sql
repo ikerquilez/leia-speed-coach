@@ -116,6 +116,16 @@ exception when check_violation then raise notice 'ok: unknown category rejected'
 end $$;
 insert into public.findings (athlete_id, title) select id, 'PT follow-up' from public.athletes;
 select pg_temp.check((select count(*) from public.findings) = 3, 'PT adds a finding');
+insert into public.speed_tests (athlete_id, date, test, seconds, method) select id, '2026-12-11', '10m', 2.31, 'video' from public.athletes;
+select pg_temp.check((select count(*) from public.speed_tests) = 2, 'PT logs a speed test');
+insert into public.pt_notes (athlete_id, date, note, restrictions, share_restrictions_with_coach)
+  select id, '2099-01-01', 'Cleared', null, false from public.athletes;
+select pg_temp.check(public.coach_restriction((select id from public.athletes)) is null, 'a newer note with no restriction clears it');
+insert into public.pt_notes (athlete_id, date, note, restrictions, share_restrictions_with_coach)
+  select id, '2099-01-02', 'Flare-up', 'No sprinting this week', false from public.athletes;
+select pg_temp.check(public.coach_restriction((select id from public.athletes)) is null, 'an unshared restriction stays hidden');
+insert into public.pt_notes (athlete_id, date, restrictions, share_restrictions_with_coach)
+  select id, '2099-01-03', 'No max-effort sprints until Jan 15', true from public.athletes;
 insert into public.sessions (athlete_id, date, kind, minutes, rpe) select id, '2026-12-11', 'physical_therapy', 45, 3 from public.athletes;
 select pg_temp.check((select count(*) from public.sessions) = 2, 'PT logs a PT session and sees the log');
 update public.sessions set minutes = 1 where kind = 'practice';
@@ -152,8 +162,18 @@ do $$ begin
   raise exception 'FAILED: coach wrote a check-in';
 exception when insufficient_privilege then raise notice 'ok: coach cannot write check-ins';
 end $$;
-select pg_temp.check((select count(*) from public.speed_tests) = 1, 'coach sees speed tests');
+select pg_temp.check((select count(*) from public.speed_tests) = 2, 'coach sees speed tests');
 select pg_temp.check(public.coach_restriction((select id from public.athletes)) = 'No max-effort sprints until Jan 15', 'coach sees shared restriction line');
+do $$ begin
+  insert into public.pt_notes (athlete_id, note) select id, 'coach note' from public.athletes;
+  raise exception 'FAILED: coach wrote a PT note';
+exception when insufficient_privilege then raise notice 'ok: coach cannot write PT notes';
+end $$;
+do $$ begin
+  insert into public.speed_tests (athlete_id, test, seconds) select id, '10m', 2.0 from public.athletes;
+  raise exception 'FAILED: coach logged a speed test';
+exception when insufficient_privilege then raise notice 'ok: coach cannot log speed tests';
+end $$;
 select pg_temp.check((select count(*) from public.team_directory((select id from public.athletes))) = 3, 'coach sees team names');
 insert into public.clip_comments (clip_id, at_seconds, body) select id, 1.5, 'Drive the knee' from public.clips;
 select pg_temp.check((select count(*) from public.clip_comments) = 1, 'coach comments on shared clip');

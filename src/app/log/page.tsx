@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { AppHeader } from "@/components/app-header";
+import { ChevronRight } from "@/components/icons";
 import { getCurrentMembership } from "@/lib/team";
 import {
   addDays,
@@ -309,6 +310,19 @@ async function LogContent() {
           <p className="eyebrow">{first}&apos;s log</p>
           <h1 className="page-title">Check-in and training</h1>
         </div>
+
+        <nav aria-label="More tracking" className="grid grid-cols-2 gap-3">
+          <Link href="/tests" className="card flex items-center justify-between gap-2 py-3 hover:bg-surface-2">
+            <span className="font-medium">Speed tests</span>
+            <ChevronRight className="size-5 text-muted" />
+          </Link>
+          {role === "admin" || role === "pt" ? (
+            <Link href="/log/pt" className="card flex items-center justify-between gap-2 py-3 hover:bg-surface-2">
+              <span className="font-medium">PT notes</span>
+              <ChevronRight className="size-5 text-muted" />
+            </Link>
+          ) : null}
+        </nav>
 
         <TodayCheckin athleteId={athlete.id} today={today} checkin={todays} canWrite={role === "admin" || role === "athlete"} />
         <PainChart checkins={checkinRows} today={today} canWrite={role === "admin" || role === "athlete"} />

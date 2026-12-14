@@ -141,3 +141,47 @@ export type CheckinRow = {
 export function painLevel(v: number) {
   return v >= 7 ? "high" : v >= 4 ? "moderate" : "low";
 }
+
+export const TESTS = ["10m", "20m", "flying10m", "40yd"] as const;
+export type TestKind = (typeof TESTS)[number];
+
+export const TEST_LABEL: Record<TestKind, string> = {
+  "10m": "10 m",
+  "20m": "20 m",
+  flying10m: "Flying 10 m",
+  "40yd": "40 yd",
+};
+
+export const TEST_HELP: Record<TestKind, string> = {
+  "10m": "Standing start, acceleration",
+  "20m": "Standing start, acceleration into speed",
+  flying10m: "10 m timed after a 20 m run-in, top speed",
+  "40yd": "Standing start, 36.6 m",
+};
+
+export const METHODS = ["hand", "video", "gates"] as const;
+export type Method = (typeof METHODS)[number];
+export const METHOD_LABEL: Record<Method, string> = { hand: "Stopwatch", video: "Video", gates: "Timing gates" };
+
+export function isTest(v: unknown): v is TestKind {
+  return typeof v === "string" && (TESTS as readonly string[]).includes(v);
+}
+
+export type TestRow = {
+  id: string;
+  date: string;
+  test: TestKind;
+  seconds: number;
+  method: Method | null;
+  notes: string | null;
+  created_by: string | null;
+};
+
+export type PtNoteRow = {
+  id: string;
+  date: string;
+  note: string | null;
+  restrictions: string | null;
+  share_restrictions_with_coach: boolean;
+  created_by: string | null;
+};
