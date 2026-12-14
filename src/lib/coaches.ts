@@ -4,8 +4,21 @@
 // To add a photo, drop a square image in public/coaches/ and set `photo`
 // to its path, e.g. "/coaches/alvin-harrison.jpg".
 
+export type CoachGroup = "coach" | "pt";
+
+/** Sections on the Coaches page and Home, in display order. */
+export const COACH_GROUPS: { id: CoachGroup; title: string; blurb: string }[] = [
+  { id: "coach", title: "Coaches", blurb: "Speed, sprint mechanics and clip review." },
+  {
+    id: "pt",
+    title: "Physical therapy",
+    blurb: "Keeping her healthy: injury prevention, recovery and a safe return to full play.",
+  },
+];
+
 export type Coach = {
   slug: string;
+  group: CoachGroup;
   name: string;
   /** What they do for Leia, one line. */
   role: string;
@@ -28,6 +41,7 @@ export type Coach = {
 export const COACHES: Coach[] = [
   {
     slug: "alvin-harrison",
+    group: "coach",
     name: "Alvin Harrison",
     role: "Sprint coach",
     organization: "Head coach, D1 Training Northridge",
@@ -45,7 +59,26 @@ export const COACHES: Coach[] = [
     inApp: "Reviews the clips shared with him and leaves comments pinned to the exact moment in the video.",
   },
   {
+    slug: "evan-litchfield",
+    group: "pt",
+    name: "Evan Litchfield, PTA",
+    role: "Physical therapist assistant",
+    organization: "Strength & Posture Specialist",
+    photo: "/coaches/evan-litchfield.jpg",
+    focus: ["Corrective exercise", "Strength", "Posture"],
+    bio:
+      "Evan is a licensed physical therapist assistant and a Certified Personal Trainer of 13 years with a specialty in corrective exercise. He started out helping people get stronger and, seeing how often injuries and physical limitations stood in the way, earned multiple corrective-exercise certifications and became a Certified Posture Specialist through the Egoscue Institute before moving into physical therapy.\n\nA former collegiate and professional indoor volleyball player who has coached local club teams, he is also a proud dad to two young kids.",
+    credentials: [
+      "Licensed physical therapist assistant",
+      "Certified Personal Trainer · 13 years",
+      "Certified Posture Specialist · Egoscue Institute",
+      "Former collegiate and pro volleyball player",
+    ],
+    inApp: "Records findings and goals, and sets any training restrictions the coach should follow.",
+  },
+  {
     slug: "jay-semel",
+    group: "pt",
     name: "Jay Semel, PT, DPT",
     role: "Physical therapy",
     organization: "Co-founder, LA Orthopedic and Pediatric Physical Therapy",
