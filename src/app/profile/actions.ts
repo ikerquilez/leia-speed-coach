@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { STATUSES, type Status } from "@/lib/profile";
 import { PHOTO_BUCKET } from "@/lib/athlete-photo";
+import { SUMMARY_MAX_BYTES, summarizePdf } from "@/lib/pdf-summary";
 
 // Row-level security decides who may do each of these.
 
@@ -104,5 +105,56 @@ export async function deleteAttachment(form: FormData) {
     await supabase.storage.from("documents").remove([file.storage_path]);
     await supabase.from("attachments").delete().eq("id", id);
   }
+  revalidatePath("/profile");
+}
+
+function isPdf(f: { content_type: string | null; file_name: string }) {
+  return f.content_type === "application/pdf" || f.file_name.toLowerCase().endsWith(".pdf");
+}
+
+// Writes a plain-language summary of a PDF attachment with the Claude API.
+// Runs automatically the first time an admin or the PT sees a PDF without one;
+// `redo` asks for a fresh summary. RLS limits who can save it to admin and PT.
+export async function summarizeAttachment(id: string, redo = false): Promise<void> {
+  const supabase = await createClient();
+  const { data: file } = await supabase
+    .from("attachments")
+    .select("id, storage_path, file_name, content_type, size_bytes, summary_status, summary_updated_at")
+    .eq("id", id)
+    .single();
+  if (!file || !isPdf(file)) return;
+
+  // Someone else (another tab) may already be on it; give a stuck run 5 minutes.
+  const startedAt = file.summary_updated_at ? new Date(file.summary_updated_at).getTime() : 0;
+  const stalePending = file.summary_status === "pending" && Date.now() - startedAt > 5 * 60 * 1000;
+  if (!redo && file.summary_status !== null && !stalePending) return;
+  if (redo && file.summary_status === "pending" && !stalePending) return;
+
+  const save = (fields: Record<string, unknown>) =>
+    supabase
+      .from("attachments")
+      .update({ ...fields, summary_updated_at: new Date().toISOString() })
+      .eq("id", id)
+      .select("id");
+
+  const { data: claimed } = await save({ summary_status: "pending", summary_error: null });
+  if (!claimed?.length) return; // not allowed to edit this file
+
+  if ((file.size_bytes ?? 0) > SUMMARY_MAX_BYTES) {
+    await save({ summary_status: "skipped", summary_error: "This PDF is too large to summarize (over 22 MB)." });
+    revalidatePath("/profile");
+    return;
+  }
+
+  const { data: blob, error: dlErr } = await supabase.storage.from("documents").download(file.storage_path);
+  const result = dlErr || !blob
+    ? ({ ok: false, error: "Couldn't open the file from storage." } as const)
+    : await summarizePdf(await blob.arrayBuffer(), file.file_name);
+
+  await save(
+    result.ok
+      ? { summary_status: "done", summary: result.text, summary_error: null }
+      : { summary_status: "failed", summary_error: result.error },
+  );
   revalidatePath("/profile");
 }

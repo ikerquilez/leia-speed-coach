@@ -5,6 +5,7 @@ import { SOURCE_LABEL, STATUSES, STATUS_CLASS, STATUS_LABEL, fileSize, type Sour
 import { AddFilesButton, FindingForm } from "./finding-form";
 import { EditProfileForm } from "./edit-profile-form";
 import { PhotoUpload } from "./photo-upload";
+import { PdfSummary, type SummaryStatus } from "./pdf-summary";
 import { AthleteHero } from "@/components/athlete-hero";
 import { ageLabel, athletePhotoUrl } from "@/lib/athlete-photo";
 import {
@@ -16,6 +17,8 @@ import {
 } from "./actions";
 
 export const metadata = { title: "Profile" };
+// PDF summaries run as a server action from this page and can take a minute.
+export const maxDuration = 300;
 
 type Finding = {
   id: string;
@@ -31,18 +34,26 @@ type Attachment = {
   finding_id: string | null;
   storage_path: string;
   file_name: string;
+  content_type: string | null;
   size_bytes: number | null;
   shared_with_coach: boolean;
+  summary: string | null;
+  summary_status: SummaryStatus;
+  summary_error: string | null;
   url?: string;
 };
+
+const isPdf = (f: Attachment) =>
+  f.content_type === "application/pdf" || f.file_name.toLowerCase().endsWith(".pdf");
 
 
 function FileList({ items, canEdit }: { items: Attachment[]; canEdit: boolean }) {
   if (!items.length) return null;
   return (
-    <ul className="mt-2 space-y-1 text-sm">
+    <ul className="mt-2 space-y-2 text-sm">
       {items.map((f) => (
-        <li key={f.id} className="flex flex-wrap items-center gap-x-3">
+        <li key={f.id}>
+          <div className="flex flex-wrap items-center gap-x-3">
           <a href={f.url} target="_blank" rel="noopener noreferrer" className="link">
             {f.file_name}
           </a>
@@ -59,6 +70,16 @@ function FileList({ items, canEdit }: { items: Attachment[]; canEdit: boolean })
               <input type="hidden" name="id" value={f.id} />
               <button className="text-xs link-danger">Delete</button>
             </form>
+          ) : null}
+          </div>
+          {isPdf(f) ? (
+            <PdfSummary
+              id={f.id}
+              summary={f.summary}
+              status={f.summary_status}
+              error={f.summary_error}
+              canEdit={canEdit}
+            />
           ) : null}
         </li>
       ))}
@@ -80,7 +101,7 @@ async function ProfileContent() {
       .eq("id", membership.athlete.id)
       .single(),
     supabase.from("findings").select("id, date, title, source, status, body, shared_with_coach").eq("athlete_id", membership.athlete.id).order("date", { ascending: false }),
-    supabase.from("attachments").select("id, finding_id, storage_path, file_name, size_bytes, shared_with_coach").eq("athlete_id", membership.athlete.id).order("created_at"),
+    supabase.from("attachments").select("id, finding_id, storage_path, file_name, content_type, size_bytes, shared_with_coach, summary, summary_status, summary_error").eq("athlete_id", membership.athlete.id).order("created_at"),
   ]);
   if (!athlete) return null;
 
