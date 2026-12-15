@@ -6,13 +6,21 @@
 export const LANDING_CTA = {
   label: "Contact Alvin",
   href: "mailto:imalvinharrison@gmail.com?subject=Speed%20training%20for%20my%20athlete",
-  note: "Reach out to ask about an assessment and getting your family set up in the app.",
+  note: "Reach out to ask about a running assessment, including how Alvin works around past injuries.",
 };
 
 export const LANDING_FAQ: { q: string; a: string }[] = [
   {
     q: "Who is the program for?",
-    a: "Young athletes in field and court sports who want to get faster and stay healthy: soccer, football, basketball, track and more. Alvin works with each athlete at their own level.",
+    a: "Young athletes in field and court sports who want to stay healthy, move better and get faster: soccer, football, basketball, track and more. Alvin works with each athlete at their own level.",
+  },
+  {
+    q: "My child is coming back from an injury. Is this right for them?",
+    a: "Often, yes. Alvin works alongside your physical therapist, follows any restriction they set, and rebuilds speed gradually. Get clearance from your doctor or PT first, then invite them into the app so everyone works from the same plan.",
+  },
+  {
+    q: "Is this only for kids who want to be faster?",
+    a: "No. Good running mechanics help every young athlete move more efficiently and take stress off growing joints. Speed is a bonus that comes with moving well.",
   },
   {
     q: "Do I need to film every session?",
