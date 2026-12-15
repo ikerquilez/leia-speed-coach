@@ -219,6 +219,38 @@ export default function WelcomePage() {
         </div>
       </section>
 
+      {/* ---------- Real sessions ---------- */}
+      <section className="bg-surface pb-20">
+        <div className="mx-auto grid max-w-6xl gap-4 px-5 sm:px-8 md:grid-cols-[1.6fr_1fr]">
+          <figure className="relative overflow-hidden rounded-3xl">
+            <Image
+              src="/landing/wall-drill.jpg"
+              alt="Alvin coaching an athlete through a wall drill between mini hurdles"
+              width={1182}
+              height={665}
+              className="h-full w-full object-cover"
+            />
+            <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 p-5 pt-12 text-white">
+              <p className="eyebrow">In session</p>
+              <p className="mt-1 font-display text-2xl font-bold uppercase">Wall drills: building the acceleration angle</p>
+            </figcaption>
+          </figure>
+          <figure className="relative overflow-hidden rounded-3xl">
+            <Image
+              src="/landing/box-work.jpg"
+              alt="Alvin working one-on-one with an athlete at the plyo boxes"
+              width={720}
+              height={900}
+              className="h-full max-h-[420px] w-full object-cover md:max-h-none"
+            />
+            <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 p-5 pt-12 text-white">
+              <p className="eyebrow">In session</p>
+              <p className="mt-1 font-display text-2xl font-bold uppercase">One-on-one, every rep</p>
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
       {/* ---------- Features ---------- */}
       <section id="features" className="mx-auto max-w-6xl space-y-24 px-5 py-24 sm:px-8">
         <div className="max-w-2xl">
@@ -391,7 +423,7 @@ export default function WelcomePage() {
         <p>
           Speed Coach · Training with Alvin Harrison, {alvin.organization?.replace("Head coach, ", "")}
         </p>
-        <p className="mt-1">App screens on this page use sample data.</p>
+        <p className="mt-1">Photos and game clip shared with the athlete&apos;s family&apos;s permission. Other app data shown is sample data.</p>
       </footer>
     </main>
   );

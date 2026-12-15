@@ -86,21 +86,25 @@ export function ClipReviewPhone() {
     <PhoneShell tab="clips">
       <div className="space-y-2.5 p-3.5">
         <div>
-          <p className="font-display text-lg leading-none font-bold uppercase">Acceleration starts</p>
+          <p className="font-display text-lg leading-none font-bold uppercase">Tournament game</p>
           <div className="mt-1.5 flex items-center gap-1.5 text-[10px] text-[#5d6b7e]">
-            <Chip c="drill" /> Side view · Tuesday
+            <Chip c="game" /> Sideline · Saturday
           </div>
         </div>
-        <div className="relative overflow-hidden rounded-xl">
-          <SprintFrame className="block aspect-video w-full" />
-          <div className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-gradient-to-t from-black/70 px-2.5 pt-4 pb-2 text-[9px] text-white">
-            <span>▶</span>
-            <span>0:01.40</span>
-            <span className="relative h-1 flex-1 rounded-full bg-white/30">
-              <span className="absolute inset-y-0 left-0 w-[28%] rounded-full bg-[#ff5a1f]" />
-              <span className="absolute top-1/2 left-[28%] size-2 -translate-1/2 rounded-full bg-white" />
-            </span>
-          </div>
+        <div className="relative overflow-hidden rounded-xl bg-black">
+          <video
+            className="block aspect-video w-full object-cover"
+            src="/landing/game.mp4"
+            poster="/landing/game-poster.jpg"
+            autoPlay
+            muted
+            loop
+            playsInline
+            aria-label="Game footage of one of Alvin's athletes"
+          />
+          <span className="absolute top-1.5 left-1.5 rounded-full bg-black/60 px-1.5 py-0.5 text-[9px] font-semibold text-white">
+            ● Real clip
+          </span>
         </div>
         <div className="flex gap-1 rounded-lg bg-[#eef1f5] p-1 text-center text-[10px] font-semibold">
           <span className="flex-1 py-1">0.25x</span>
@@ -112,13 +116,13 @@ export function ClipReviewPhone() {
           <div className="flex items-center gap-2 text-[10px] font-medium">
             <Stamp t="0:01.40" /> Coach Alvin
           </div>
-          <p className="mt-1.5 text-[11px] leading-snug">Great shin angle on the first two steps. Keep the push long.</p>
+          <p className="mt-1.5 text-[11px] leading-snug">Great first step to close the space. The acceleration work is paying off.</p>
         </div>
         <div className="rounded-xl border border-[#dde3ea] bg-white p-2.5">
           <div className="flex items-center gap-2 text-[10px] font-medium">
-            <Stamp t="0:03.20" /> Coach Alvin
+            <Stamp t="0:05.10" /> Coach Alvin
           </div>
-          <p className="mt-1.5 text-[11px] leading-snug">Arms are crossing the midline here. Drive them straight back.</p>
+          <p className="mt-1.5 text-[11px] leading-snug">Arms cross the midline as you open up. Drive them straight back.</p>
         </div>
       </div>
     </PhoneShell>
@@ -127,13 +131,13 @@ export function ClipReviewPhone() {
 
 /** Clip library grouped by category. */
 export function ClipLibrary() {
-  const clips: { title: string; c: Category; when: string; comments?: number }[] = [
+  const clips: { title: string; c: Category; when: string; comments?: number; img?: string }[] = [
     { title: "Flying 10 m", c: "drill", when: "Today", comments: 3 },
     { title: "Glute bridge", c: "physical_therapy", when: "Yesterday" },
-    { title: "Wall drill", c: "corrective", when: "Mon", comments: 1 },
-    { title: "Plyometrics", c: "personal_training", when: "Sat" },
-    { title: "Saturday game", c: "game", when: "Sat", comments: 2 },
-    { title: "A-skip", c: "drill", when: "Fri" },
+    { title: "Wall drill", c: "drill", when: "Mon", comments: 1, img: "/landing/wall-drill.jpg" },
+    { title: "Box work", c: "personal_training", when: "Sat", img: "/landing/box-work.jpg" },
+    { title: "Saturday game", c: "game", when: "Sat", comments: 2, img: "/landing/game-poster.jpg" },
+    { title: "Hip mobility", c: "corrective", when: "Fri" },
   ];
   return (
     <div className="card p-4 sm:p-5">
@@ -146,7 +150,12 @@ export function ClipLibrary() {
         {clips.map((clip) => (
           <div key={clip.title} className="overflow-hidden rounded-xl border border-line bg-surface">
             <div className="relative">
-              <SprintFrame className="block aspect-video w-full" runner={clip.c === "drill" || clip.c === "game"} />
+              {clip.img ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={clip.img} alt="" className="block aspect-video w-full object-cover" />
+              ) : (
+                <SprintFrame className="block aspect-video w-full" runner={clip.c === "drill"} />
+              )}
               {clip.comments ? (
                 <span className="absolute top-1.5 right-1.5 rounded-full bg-black/60 px-1.5 py-0.5 text-[9px] font-semibold text-white">
                   💬 {clip.comments}
