@@ -248,6 +248,22 @@ export default function WelcomePage() {
               <p className="mt-1 font-display text-2xl font-bold uppercase">One-on-one, every rep</p>
             </figcaption>
           </figure>
+          <figure className="relative overflow-hidden rounded-3xl bg-black md:col-span-2">
+            <video
+              className="block aspect-video w-full object-cover md:aspect-[21/9]"
+              src="/landing/strength.mp4"
+              poster="/landing/strength-poster.jpg"
+              autoPlay
+              muted
+              loop
+              playsInline
+              aria-label="An athlete doing strength work on a bench while Alvin watches"
+            />
+            <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 p-5 pt-12 text-white">
+              <p className="eyebrow">In session</p>
+              <p className="mt-1 font-display text-2xl font-bold uppercase">Strength that holds up at top speed</p>
+            </figcaption>
+          </figure>
         </div>
       </section>
 
@@ -423,7 +439,7 @@ export default function WelcomePage() {
         <p>
           Speed Coach · Training with Alvin Harrison, {alvin.organization?.replace("Head coach, ", "")}
         </p>
-        <p className="mt-1">Photos and game clip shared with the athlete&apos;s family&apos;s permission. Other app data shown is sample data.</p>
+        <p className="mt-1">Photos and videos shared with the athlete&apos;s family&apos;s permission. Other app data shown is sample data.</p>
       </footer>
     </main>
   );
