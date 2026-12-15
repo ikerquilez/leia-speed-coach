@@ -53,7 +53,9 @@ export async function saveCheckin(_prev: FormState, form: FormData): Promise<For
   return { ok: true, message: "Check-in saved." };
 }
 
-export async function addSession(_prev: FormState, form: FormData): Promise<FormState> {
+// Adds a session, or updates one when the form carries its id.
+export async function saveSession(_prev: FormState, form: FormData): Promise<FormState> {
+  const id = String(form.get("id") ?? "").trim();
   const athleteId = String(form.get("athlete_id"));
   const date = String(form.get("date") ?? "");
   const kind = form.get("kind");
@@ -66,18 +68,20 @@ export async function addSession(_prev: FormState, form: FormData): Promise<Form
     return { ok: false, message: "Minutes should be between 1 and 600." };
   if (!Number.isInteger(rpe) || rpe < 1 || rpe > 10) return { ok: false, message: "Tap an effort from 1 to 10." };
 
+  const fields = { date, kind, minutes, rpe, notes: String(form.get("notes") ?? "").trim() || null };
   const supabase = await createClient();
-  const { error } = await supabase.from("sessions").insert({
-    athlete_id: athleteId,
-    date,
-    kind,
-    minutes,
-    rpe,
-    notes: String(form.get("notes") ?? "").trim() || null,
-  });
-  if (error) return { ok: false, message: "Couldn't save the session." };
 
-  revalidatePath("/log");
+  if (id) {
+    // A write refused by row-level security updates no rows rather than erroring, so ask for the row back.
+    const { data, error } = await supabase.from("sessions").update(fields).eq("id", id).select("id");
+    if (error || !data?.length)
+      return { ok: false, message: "Couldn't update the session. Only Iker or whoever logged it can change it." };
+  } else {
+    const { error } = await supabase.from("sessions").insert({ athlete_id: athleteId, ...fields });
+    if (error) return { ok: false, message: "Couldn't save the session." };
+  }
+
+  revalidatePath("/log", "layout");
   revalidatePath("/");
   redirect("/log");
 }
