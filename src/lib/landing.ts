@@ -2,11 +2,10 @@
 // parents of prospective athletes. Everything here is public: never put a real
 // athlete's name, clips, test results or health details in this file.
 
-/** Main call to action. Set href to Alvin's real contact link before sharing. */
+/** Main call to action: parents email Alvin directly. */
 export const LANDING_CTA = {
-  label: "Talk to Alvin",
-  // TODO: replace with Alvin's real email, phone (tel:) or booking link.
-  href: "mailto:?subject=Speed%20training%20with%20Alvin%20Harrison",
+  label: "Contact Alvin",
+  href: "mailto:imalvinharrison@gmail.com?subject=Speed%20training%20for%20my%20athlete",
   note: "Reach out to ask about an assessment and getting your family set up in the app.",
 };
 
