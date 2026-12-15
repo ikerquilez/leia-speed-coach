@@ -2,11 +2,10 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { AppHeader } from "@/components/app-header";
 import { getCurrentMembership } from "@/lib/team";
-import { ANGLE_LABEL, CATEGORIES, CATEGORY_LABEL, isCategory, type Clip } from "@/lib/clips";
-import { CategoryChip } from "@/components/category-chip";
-import { ChatIcon, ChevronRight, UploadIcon } from "@/components/icons";
-import { ClipThumb } from "@/components/clip-thumb";
+import { CATEGORIES, CATEGORY_LABEL, isCategory, type Clip } from "@/lib/clips";
+import { ChevronRight, UploadIcon } from "@/components/icons";
 import { signedThumbs } from "@/lib/clip-thumbs";
+import { ClipList } from "./clip-list";
 
 export const metadata = { title: "Clips" };
 
@@ -84,39 +83,21 @@ async function ClipsContent({ searchParams }: { searchParams: PageProps<"/clips"
             {role === "coach" ? "Nothing shared for review yet." : "No clips yet. Film a rep or take a photo and upload it here."}
           </p>
         ) : (
-          <ul className="card divide-y divide-line p-0">
-            {clips.map((c) => {
-              const comments = c.clip_comments?.[0]?.count ?? 0;
-              return (
-                <li key={c.id}>
-                  <Link href={`/clips/${c.id}`} className="flex min-h-16 items-center gap-3 px-4 py-3 hover:bg-surface-2">
-                    <ClipThumb src={thumbs.get(c.id)} photo={c.media_type === "photo"} />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-medium">{c.title}</span>
-                      <span className="block text-xs text-muted">
-                        {c.media_type === "photo" ? "Photo · " : ""}
-                        {c.recorded_on}
-                        {c.camera_angle ? ` · ${ANGLE_LABEL[c.camera_angle]}` : ""}
-                      </span>
-                      <span className="mt-1 flex flex-wrap gap-1">
-                        {c.needs_review && role !== "coach" ? (
-                          <span className="chip bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200">To sort</span>
-                        ) : (
-                          <CategoryChip category={c.category} />
-                        )}
-                        {role !== "coach" && c.shared_with_coach ? <span className="chip-shared">Shared with coach</span> : null}
-                      </span>
-                    </span>
-                    <span className="flex shrink-0 items-center gap-1 text-xs text-muted" aria-label={`${comments} comments`}>
-                      <ChatIcon className="size-4" />
-                      {comments}
-                    </span>
-                    <ChevronRight className="size-5 shrink-0 text-muted" />
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+          <ClipList
+            isCoach={role === "coach"}
+            clips={clips.map((c) => ({
+              id: c.id,
+              title: c.title,
+              category: c.category,
+              recorded_on: c.recorded_on,
+              camera_angle: c.camera_angle,
+              shared_with_coach: c.shared_with_coach,
+              media_type: c.media_type,
+              needs_review: c.needs_review,
+              comments: c.clip_comments?.[0]?.count ?? 0,
+              thumb: thumbs.get(c.id) ?? null,
+            }))}
+          />
         )}
       </main>
     </>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { createRef, useEffect, useState } from "react";
 import { formatTime } from "@/lib/clips";
 
 type Side = { title: string; date: string; src: string };
@@ -23,7 +23,12 @@ function Player({
   const [duration, setDuration] = useState(0);
 
   return (
-    <figure className="min-w-0 space-y-2">
+    <figure className="min-w-0 space-y-1.5">
+      <figcaption className="flex min-w-0 items-baseline gap-2 text-sm">
+        <span className="truncate font-medium">{side.title}</span>
+        <span className="shrink-0 text-xs text-muted">{side.date}</span>
+      </figcaption>
+      {/* Fixed height so stacked clips both fit on a phone screen; taller side by side on desktop. */}
       <video
         ref={videoRef}
         src={side.src}
@@ -33,52 +38,59 @@ function Player({
         controlsList="nodownload"
         onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || 0)}
         onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
-        className="aspect-[9/16] w-full rounded-xl bg-black object-contain sm:aspect-video"
+        className="h-[25svh] w-full rounded-xl bg-black object-contain md:h-[60svh]"
       />
-      <input
-        type="range"
-        min={0}
-        max={duration || 0}
-        step={0.01}
-        value={time}
-        onChange={(e) => {
-          const v = videoRef.current;
-          if (!v) return;
-          v.pause();
-          v.currentTime = Number(e.target.value);
-        }}
-        aria-label={`Position in ${side.title}`}
-        className="w-full accent-[var(--accent)]"
-      />
-      <div className="flex items-center justify-between gap-2 text-xs text-muted tabular-nums">
-        <span>{formatTime(time)}</span>
-        <button type="button" onClick={onMarkStart} className="btn-sm btn border border-line">
-          Set start {start > 0 ? `(${formatTime(start)})` : ""}
+      <div className="flex items-center gap-2 text-xs text-muted tabular-nums">
+        <span className="w-10 shrink-0">{formatTime(time)}</span>
+        <input
+          type="range"
+          min={0}
+          max={duration || 0}
+          step={0.01}
+          value={time}
+          onChange={(e) => {
+            const v = videoRef.current;
+            if (!v) return;
+            v.pause();
+            v.currentTime = Number(e.target.value);
+          }}
+          aria-label={`Position in ${side.title}`}
+          className="min-w-0 flex-1 accent-[var(--accent)]"
+        />
+        <button type="button" onClick={onMarkStart} className="btn-sm btn shrink-0 border border-line">
+          Set start{start > 0 ? ` (${formatTime(start)})` : ""}
         </button>
       </div>
-      <figcaption className="text-sm">
-        <span className="block truncate font-medium">{side.title}</span>
-        <span className="text-xs text-muted">{side.date}</span>
-      </figcaption>
     </figure>
   );
 }
 
-export function CompareView({ left, right }: { left: Side; right: Side }) {
-  const a = useRef<HTMLVideoElement>(null);
-  const b = useRef<HTMLVideoElement>(null);
+function videosOf(refs: React.RefObject<HTMLVideoElement | null>[]) {
+  return refs.map((r) => r.current).filter((v): v is HTMLVideoElement => !!v);
+}
+
+/** Columns from md up: 2 or 3 in one row; 4 as a 2×2 grid, one row on wide screens. Phones always stack. */
+const GRID: Record<number, string> = {
+  2: "md:grid-cols-2",
+  3: "md:grid-cols-3",
+  4: "md:grid-cols-2 xl:grid-cols-4",
+};
+
+export function CompareView({ sides }: { sides: Side[] }) {
+  // One ref object per clip; the list of clips doesn't change while the page is open.
+  const [refs] = useState(() => sides.map(() => createRef<HTMLVideoElement>()));
   const [rate, setRate] = useState(0.5);
   const [playing, setPlaying] = useState(false);
-  const [starts, setStarts] = useState<[number, number]>([0, 0]);
+  const [starts, setStarts] = useState<number[]>(() => sides.map(() => 0));
 
-  const both = () => [a.current, b.current].filter((v): v is HTMLVideoElement => !!v);
-
-  useEffect(() => {
-    for (const v of both()) v.playbackRate = rate;
-  }, [rate]);
+  const all = () => videosOf(refs);
 
   useEffect(() => {
-    const vids = both();
+    for (const v of videosOf(refs)) v.playbackRate = rate;
+  }, [rate, refs]);
+
+  useEffect(() => {
+    const vids = videosOf(refs);
     const onPause = () => setPlaying(vids.some((v) => !v.paused));
     for (const v of vids) {
       v.addEventListener("pause", onPause);
@@ -90,10 +102,10 @@ export function CompareView({ left, right }: { left: Side; right: Side }) {
         v.removeEventListener("ended", onPause);
       }
     };
-  }, []);
+  }, [refs]);
 
   function playPause() {
-    const vids = both();
+    const vids = all();
     if (playing) {
       vids.forEach((v) => v.pause());
       setPlaying(false);
@@ -107,14 +119,15 @@ export function CompareView({ left, right }: { left: Side; right: Side }) {
   }
 
   function restart() {
-    if (a.current) a.current.currentTime = starts[0];
-    if (b.current) b.current.currentTime = starts[1];
-    both().forEach((v) => v.pause());
+    refs.forEach((r, i) => {
+      if (r.current) r.current.currentTime = starts[i] ?? 0;
+    });
+    all().forEach((v) => v.pause());
     setPlaying(false);
   }
 
   function step(dir: 1 | -1) {
-    both().forEach((v) => {
+    all().forEach((v) => {
       v.pause();
       v.currentTime = Math.max(0, Math.min(v.duration || Infinity, v.currentTime + dir * FRAME));
     });
@@ -125,24 +138,46 @@ export function CompareView({ left, right }: { left: Side; right: Side }) {
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3">
-        <Player side={left} videoRef={a} start={starts[0]} onMarkStart={() => setStarts(([, s1]) => [a.current?.currentTime ?? 0, s1])} />
-        <Player side={right} videoRef={b} start={starts[1]} onMarkStart={() => setStarts(([s0]) => [s0, b.current?.currentTime ?? 0])} />
+      <p className="-mt-2 text-sm text-muted">
+        Line the clips up on the same moment (for example the first step), tap Set start under each, then play them together.
+      </p>
+      <div className={`grid grid-cols-1 gap-4 ${GRID[sides.length] ?? GRID[4]}`}>
+        {sides.map((side, i) => (
+          <Player
+            key={i}
+            side={side}
+            videoRef={refs[i]}
+            start={starts[i] ?? 0}
+            onMarkStart={() => setStarts((prev) => prev.map((s, j) => (j === i ? (refs[i].current?.currentTime ?? 0) : s)))}
+          />
+        ))}
       </div>
 
-      <div className="card sticky bottom-20 z-10 space-y-3 md:bottom-4">
+      <div className="card sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 mx-auto max-w-3xl p-2 shadow-lg md:space-y-3 md:bottom-4 md:p-3">
         <div className="flex gap-2">
-          <button type="button" onClick={() => step(-1)} className="btn-secondary" aria-label="Back one frame">
+          <button type="button" onClick={() => step(-1)} className="btn-secondary px-3" aria-label="Back one frame">
             ◀︎
           </button>
-          <button type="button" onClick={playPause} className="btn-primary flex-1">
-            {playing ? "Pause both" : "Play both"}
+          <button type="button" onClick={playPause} className="btn-primary flex-1 px-2">
+            {playing ? (sides.length > 2 ? "Pause all" : "Pause both") : sides.length > 2 ? "Play all" : "Play both"}
           </button>
-          <button type="button" onClick={() => step(1)} className="btn-secondary" aria-label="Forward one frame">
+          <button type="button" onClick={() => step(1)} className="btn-secondary px-3" aria-label="Forward one frame">
             ▶︎
           </button>
+          {/* Phones: speed and restart fold into this one row so the stacked clips stay visible. */}
+          <button
+            type="button"
+            onClick={() => setRate(RATES[(RATES.indexOf(rate) + 1) % RATES.length])}
+            className="btn-secondary w-16 px-2 tabular-nums md:hidden"
+            aria-label={`Speed ${rate}×, tap to change`}
+          >
+            {rate}×
+          </button>
+          <button type="button" onClick={restart} className="btn-secondary px-3 md:hidden" aria-label="Back to start">
+            ↺
+          </button>
         </div>
-        <div className="flex gap-2">
+        <div className="hidden gap-2 md:flex">
           <div className="flex flex-1 gap-1 rounded-xl bg-surface-2 p-1" role="group" aria-label="Speed">
             {RATES.map((r) => (
               <button
@@ -160,9 +195,6 @@ export function CompareView({ left, right }: { left: Side; right: Side }) {
             Back to start
           </button>
         </div>
-        <p className="text-xs text-muted">
-          Line both clips up on the same moment (for example the first step), tap Set start under each, then Play both.
-        </p>
       </div>
     </div>
   );
