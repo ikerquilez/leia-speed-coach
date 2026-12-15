@@ -10,10 +10,10 @@ export const metadata: Metadata = {
   metadataBase: process.env.NEXT_PUBLIC_SITE_URL ? new URL(process.env.NEXT_PUBLIC_SITE_URL) : undefined,
   title: { absolute: "Speed training with Olympian Alvin Harrison" },
   description:
-    "Get faster and stay healthy. Every rep filmed, reviewed by a 3× Olympic medalist and shared with your family and physical therapist in one private app.",
+    "Running mechanics, injury prevention and speed for young athletes, coached by 3× Olympic medalist Alvin Harrison, with every rep reviewed in one private app.",
   robots: { index: true, follow: true },
   openGraph: {
-    title: "Faster on the field. Healthy all season.",
+    title: "Run better. Stay healthy. Get faster.",
     description: "Speed training with 3× Olympic medalist Alvin Harrison, with every rep reviewed in a private app.",
     images: ["/coaches/alvin-harrison-running.jpg"],
   },
@@ -101,16 +101,16 @@ export default function WelcomePage() {
 
         <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 pt-12 pb-20 sm:px-8 md:grid-cols-[1.15fr_1fr] md:pt-20 md:pb-28">
           <div>
-            <p className="eyebrow">Speed &amp; injury-prevention training</p>
+            <p className="eyebrow">Running mechanics · Injury prevention · Speed</p>
             <h1 className="mt-3 font-display text-[2.75rem] leading-[0.95] font-bold tracking-tight uppercase sm:text-6xl lg:text-7xl">
               Faster on the field.
               <br />
               <span className="text-accent">Healthy all season.</span>
             </h1>
             <p className="mt-6 max-w-xl text-lg text-white/75">
-              Train with three-time Olympic medalist <strong className="text-white">Alvin Harrison</strong>. Every rep is filmed,
-              reviewed frame by frame and shared with your family and your athlete&apos;s physical therapist, all in one
-              private app.
+              Three-time Olympic medalist <strong className="text-white">Alvin Harrison</strong> teaches young athletes to run
+              the right way: mechanics that help prevent injuries, help them come back strong after one, and make them faster.
+              So they can enjoy their sport for life.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-4">
               <Cta />
@@ -146,27 +146,36 @@ export default function WelcomePage() {
       {/* ---------- Pillars ---------- */}
       <section className="mx-auto max-w-6xl px-5 py-20 sm:px-8">
         <div className="max-w-2xl">
-          <p className="eyebrow">Why families join</p>
+          <p className="eyebrow">More than speed training</p>
           <h2 className="mt-2 font-display text-4xl leading-tight font-bold uppercase sm:text-5xl">
-            Speed is a skill. It can be taught, and it should be taught safely.
+            How they run decides how long they play.
           </h2>
         </div>
-        <div className="mt-10 grid gap-4 md:grid-cols-3">
+        <p className="mt-4 max-w-2xl text-lg text-muted">
+          Poor running mechanics put extra stress on growing knees, hips, shins and backs, season after season. Fixing how a
+          young athlete moves is the foundation. Speed comes with it.
+        </p>
+        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
+            {
+              icon: "🛡️",
+              t: "Prevent injuries",
+              b: "Clean running mechanics, posture and strength work take stress off joints and muscles before it turns into pain.",
+            },
+            {
+              icon: "🩹",
+              t: "Recover the right way",
+              b: "Coming back from an injury? Alvin works with your physical therapist and follows their limits, so training never fights recovery.",
+            },
             {
               icon: "⚡",
               t: "Get faster",
-              b: "Sprint mechanics, acceleration and top speed, coached by someone who ran with the best in the world.",
+              b: "Acceleration and top-speed work from someone who ran with the best in the world. Efficient movement is fast movement.",
             },
             {
-              icon: "🛡️",
-              t: "Stay healthy",
-              b: "Your physical therapist and coach work from the same page, so training never fights recovery.",
-            },
-            {
-              icon: "👀",
-              t: "See the progress",
-              b: "Clips, coach notes and sprint times in one place. You always know what they're working on and why.",
+              icon: "♾️",
+              t: "Sport for life",
+              b: "Good habits that carry through growth spurts and every season after, so they keep playing the game they love.",
             },
           ].map((p) => (
             <div key={p.t} className="card p-6">
@@ -261,9 +270,66 @@ export default function WelcomePage() {
             />
             <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 p-5 pt-12 text-white">
               <p className="eyebrow">In session</p>
-              <p className="mt-1 font-display text-2xl font-bold uppercase">Strength that holds up at top speed</p>
+              <p className="mt-1 font-display text-2xl font-bold uppercase">Strength that protects them at top speed</p>
             </figcaption>
           </figure>
+        </div>
+      </section>
+
+      {/* ---------- Long game ---------- */}
+      <section className="bg-ink text-white">
+        <div className="mx-auto max-w-6xl px-5 py-20 sm:px-8">
+          <p className="eyebrow">The long game</p>
+          <h2 className="mt-2 max-w-3xl font-display text-4xl leading-tight font-bold uppercase sm:text-5xl">
+            Before an injury, after an injury, and for years to come
+          </h2>
+          <div className="mt-10 grid gap-4 md:grid-cols-3">
+            {[
+              {
+                k: "Before",
+                t: "Prevention",
+                pts: [
+                  "Video check of how they run, start and change direction",
+                  "Corrective and posture work for weak links",
+                  "Strength for hips, hamstrings and core",
+                  "Training load tracked so it never ramps up too fast",
+                ],
+              },
+              {
+                k: "After",
+                t: "Return to play",
+                pts: [
+                  "Coach and physical therapist on the same page",
+                  "PT restrictions shown to the coach right away",
+                  "Speed rebuilt step by step, not all at once",
+                  "Daily check-ins flag soreness early",
+                ],
+              },
+              {
+                k: "For life",
+                t: "Mechanics that last",
+                pts: [
+                  "Running form that holds up as they grow",
+                  "Habits they take into every sport",
+                  "Progress you can see on video, month after month",
+                  "Confidence to play hard without fear of getting hurt",
+                ],
+              },
+            ].map((c) => (
+              <div key={c.k} className="rounded-2xl border border-white/10 bg-white/[0.04] p-6">
+                <p className="font-display text-sm font-bold tracking-[0.14em] text-accent uppercase">{c.k}</p>
+                <h3 className="mt-1 font-display text-3xl font-bold uppercase">{c.t}</h3>
+                <ul className="mt-4 space-y-2.5 text-sm text-white/75">
+                  {c.pts.map((p) => (
+                    <li key={p} className="flex gap-2.5">
+                      <span className="text-accent">●</span>
+                      {p}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -272,7 +338,7 @@ export default function WelcomePage() {
         <div className="max-w-2xl">
           <p className="eyebrow">Inside the app</p>
           <h2 className="mt-2 font-display text-4xl leading-tight font-bold uppercase sm:text-5xl">
-            Everything about their training, in your pocket
+            Their mechanics, recovery and progress, in your pocket
           </h2>
         </div>
         <Feature
@@ -324,8 +390,8 @@ export default function WelcomePage() {
         <Feature
           flip
           eyebrow="Physical therapy"
-          title="The PT and the coach, finally on the same page"
-          body="Invite your athlete's physical therapist. Their notes and reports live next to the training, and any restriction they set shows up for the coach right away."
+          title="Recovery and training, finally on the same page"
+          body="Invite your athlete's physical therapist. Their notes and reports live next to the training, and any restriction they set shows up for the coach right away, so a comeback stays on track and old injuries don't flare up again."
           points={[
             "Upload PT reports as PDFs",
             "AI turns medical jargon into plain English for parents",
@@ -346,10 +412,10 @@ export default function WelcomePage() {
       <section id="how" className="bg-ink text-white">
         <div className="mx-auto max-w-6xl px-5 py-20 sm:px-8">
           <p className="eyebrow">How it works</p>
-          <h2 className="mt-2 font-display text-4xl font-bold uppercase sm:text-5xl">Three steps to a faster athlete</h2>
+          <h2 className="mt-2 font-display text-4xl font-bold uppercase sm:text-5xl">Three steps to a healthier, faster athlete</h2>
           <ol className="mt-10 grid gap-4 md:grid-cols-3">
             {[
-              ["Meet Alvin", "Start with an assessment. Alvin sees how your athlete moves and sets the plan."],
+              ["Meet Alvin", "Start with an assessment. Alvin looks at how your athlete runs and moves, hears about any past injuries, and sets the plan."],
               ["Train & film", "Work the plan in sessions and at home. Film the key reps on your phone."],
               ["Review & track", "Get coach feedback on the clips, keep the PT in the loop and watch the times drop."],
             ].map(([t, b], i) => (
@@ -424,7 +490,7 @@ export default function WelcomePage() {
           className="pointer-events-none absolute inset-0 opacity-10 [background:repeating-linear-gradient(115deg,transparent_0_38px,#fff_38px_42px)]"
         />
         <div className="relative mx-auto max-w-4xl px-5 py-20 text-center sm:px-8">
-          <h2 className="font-display text-5xl leading-none font-bold uppercase sm:text-6xl">Ready to get faster?</h2>
+          <h2 className="font-display text-5xl leading-none font-bold uppercase sm:text-6xl">Ready to run better?</h2>
           <p className="mx-auto mt-4 max-w-xl text-lg text-white/90">{LANDING_CTA.note}</p>
           <a
             href={LANDING_CTA.href}
@@ -440,6 +506,7 @@ export default function WelcomePage() {
           Speed Coach · Training with Alvin Harrison, {alvin.organization?.replace("Head coach, ", "")}
         </p>
         <p className="mt-1">Photos and videos shared with the athlete&apos;s family&apos;s permission. Other app data shown is sample data.</p>
+        <p className="mt-1">Coaching is not medical care. Check with your doctor or physical therapist before returning from an injury.</p>
       </footer>
     </main>
   );
