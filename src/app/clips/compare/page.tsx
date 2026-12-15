@@ -7,6 +7,7 @@ import { ChevronLeft, ChevronRight } from "@/components/icons";
 import { getCurrentMembership } from "@/lib/team";
 import type { Category } from "@/lib/clips";
 import { CompareView } from "./compare-view";
+import { MAX_COMPARE } from "./limits";
 
 export const metadata = { title: "Compare clips" };
 
@@ -21,6 +22,13 @@ async function CompareContent({ searchParams }: { searchParams: PageProps<"/clip
   const sp = await searchParams;
   const aId = typeof sp.a === "string" ? sp.a : null;
   const bId = typeof sp.b === "string" ? sp.b : null;
+  // Picked from the Clips tab: ?ids=x,y,z (2 to MAX_COMPARE). The older ?a=&b= links still work.
+  const ids =
+    typeof sp.ids === "string"
+      ? [...new Set(sp.ids.split(",").filter(Boolean))].slice(0, MAX_COMPARE)
+      : aId && bId
+        ? [aId, bId]
+        : [];
 
   // Row-level security limits this to clips the viewer may see (shared ones for the coach).
   const { data } = await supabase
@@ -33,7 +41,6 @@ async function CompareContent({ searchParams }: { searchParams: PageProps<"/clip
     .limit(200);
   const clips = (data ?? []) as Row[];
   const a = clips.find((c) => c.id === aId) ?? null;
-  const b = clips.find((c) => c.id === bId) ?? null;
 
   const header = (
     <>
@@ -44,26 +51,34 @@ async function CompareContent({ searchParams }: { searchParams: PageProps<"/clip
     </>
   );
 
-  if (a && b) {
-    const [{ data: sa }, { data: sb }] = await Promise.all([
-      supabase.storage.from("clips").createSignedUrl(a.storage_path, SIGNED_URL_SECONDS),
-      supabase.storage.from("clips").createSignedUrl(b.storage_path, SIGNED_URL_SECONDS),
-    ]);
+  const chosen = ids.map((id) => clips.find((c) => c.id === id)).filter((c): c is Row => !!c);
+
+  if (chosen.length >= 2) {
+    const signed = await Promise.all(
+      chosen.map((c) => supabase.storage.from("clips").createSignedUrl(c.storage_path, SIGNED_URL_SECONDS)),
+    );
+    const sides = chosen.map((c, i) => ({ title: c.title, date: c.recorded_on, src: signed[i].data?.signedUrl ?? "" }));
+    const fromClip = chosen.length === 2 && !sp.ids;
     return (
       <>
         <AppHeader athleteName={athlete.name} role={role} />
-        <main className="page space-y-4">
+        <main className="page space-y-4 md:max-w-6xl">
           <div>
-            {header}
-            <Link href={`/clips/compare?a=${a.id}`} className="link text-sm">
-              Pick a different clip to compare
+            <Link href={fromClip ? `/clips/${chosen[0].id}` : "/clips"} className="-ml-1 inline-flex items-center gap-1 text-sm font-medium text-muted hover:text-foreground">
+              <ChevronLeft className="size-4" /> {fromClip ? chosen[0].title : "Clips"}
             </Link>
+            <h1 className="page-title mt-1">Compare clips</h1>
+            {ids.length > chosen.length ? (
+              <p className="mt-1 text-sm text-muted">One of the picked clips isn&apos;t available, so it was left out.</p>
+            ) : null}
+            {fromClip ? (
+              <Link href={`/clips/compare?a=${chosen[0].id}`} className="link text-sm">
+                Pick a different clip to compare
+              </Link>
+            ) : null}
           </div>
-          {sa?.signedUrl && sb?.signedUrl ? (
-            <CompareView
-              left={{ title: a.title, date: a.recorded_on, src: sa.signedUrl }}
-              right={{ title: b.title, date: b.recorded_on, src: sb.signedUrl }}
-            />
+          {sides.every((s) => s.src) ? (
+            <CompareView sides={sides} />
           ) : (
             <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-200">
               One of the videos couldn&apos;t be loaded.
