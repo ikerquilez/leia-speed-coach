@@ -275,12 +275,17 @@ async function LogContent() {
                     {s.notes ? <p className="mt-1 text-sm text-muted">{s.notes}</p> : null}
                   </div>
                   {role === "admin" || s.created_by === userId ? (
-                    <form action={deleteSession}>
-                      <input type="hidden" name="id" value={s.id} />
-                      <button type="submit" className="link-danger text-xs">
-                        Delete
-                      </button>
-                    </form>
+                    <div className="flex shrink-0 items-center gap-3">
+                      <Link href={`/log/session?id=${s.id}`} className="link text-xs">
+                        Edit
+                      </Link>
+                      <form action={deleteSession}>
+                        <input type="hidden" name="id" value={s.id} />
+                        <button type="submit" className="link-danger text-xs">
+                          Delete
+                        </button>
+                      </form>
+                    </div>
                   ) : null}
                 </li>
               ))}
