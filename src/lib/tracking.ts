@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { CATEGORY_CHIP } from "@/lib/clips";
 
 // The family is in Los Angeles. Dates are stored as plain dates, so "today"
@@ -226,4 +227,26 @@ export function hoursMinutes(min: number) {
   const h = Math.floor(min / 60);
   const m = min % 60;
   return m ? `${h} h ${m} min` : `${h} h`;
+}
+
+/**
+ * Sessions as weekly-load rows, read through training_minutes(), which every
+ * team member can call (coaches included) and which leaves out notes.
+ */
+export async function fetchTrainingRows(
+  supabase: SupabaseClient,
+  athleteId: string,
+  from: string,
+  to: string,
+): Promise<SessionRow[]> {
+  const { data } = await supabase.rpc("training_minutes", { p_athlete: athleteId, p_from: from, p_to: to });
+  return ((data ?? []) as { date: string; kind: SessionKind; minutes: number; rpe: number }[]).map((s, i) => ({
+    id: `${s.date}-${i}`,
+    date: s.date,
+    kind: s.kind,
+    minutes: s.minutes,
+    rpe: s.rpe,
+    notes: null,
+    created_by: null,
+  }));
 }

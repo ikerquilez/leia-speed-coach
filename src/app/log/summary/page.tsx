@@ -6,6 +6,7 @@ import { ChevronLeft } from "@/components/icons";
 import { getCurrentMembership } from "@/lib/team";
 import {
   addDays,
+  fetchTrainingRows,
   hoursMinutes,
   loadCheck,
   SESSION_LABEL,
@@ -16,7 +17,6 @@ import {
   weekdayDate,
   weeklyLoads,
   weekStart,
-  type SessionRow,
   type TestKind,
 } from "@/lib/tracking";
 import { ShareButtons } from "./share-buttons";
@@ -27,7 +27,7 @@ const fmt = (n: number) => n.toLocaleString("en-US");
 
 async function SummaryContent({ searchParams }: { searchParams: PageProps<"/log/summary">["searchParams"] }) {
   const { supabase, membership } = await getCurrentMembership();
-  if (!membership || (membership.role !== "admin" && membership.role !== "pt")) redirect("/log");
+  if (!membership || membership.role === "athlete") redirect("/log");
   const { athlete, role } = membership;
 
   const today = todayISO();
@@ -37,19 +37,11 @@ async function SummaryContent({ searchParams }: { searchParams: PageProps<"/log/
   const end = addDays(start, 6);
   const first = athlete.name.split(" ")[0];
 
-  const [{ data: sessions }, { data: checkins }, { data: tests }, { data: clips }, { data: restriction }] = await Promise.all([
-    supabase
-      .from("sessions")
-      .select("id, date, kind, minutes, rpe, notes, created_by")
-      .eq("athlete_id", athlete.id)
-      .gte("date", addDays(start, -28))
-      .lte("date", end),
-    supabase
-      .from("checkins")
-      .select("date, back_pain, soreness, fatigue, sleep_hours")
-      .eq("athlete_id", athlete.id)
-      .gte("date", start)
-      .lte("date", end),
+  // Sessions and check-ins come through functions coaches can call too; they
+  // return only the numbers below, never notes.
+  const [sessions, { data: checkins }, { data: tests }, { data: clips }, { data: restriction }] = await Promise.all([
+    fetchTrainingRows(supabase, athlete.id, addDays(start, -28), end),
+    supabase.rpc("checkin_pain", { p_athlete: athlete.id, p_from: start, p_to: end }),
     supabase.from("speed_tests").select("date, test, seconds").eq("athlete_id", athlete.id).lte("date", end),
     supabase
       .from("clips")
@@ -63,12 +55,12 @@ async function SummaryContent({ searchParams }: { searchParams: PageProps<"/log/
   ]);
 
   // Training, with the four weeks before for comparison
-  const weeks = weeklyLoads((sessions ?? []) as SessionRow[], end, 5);
+  const weeks = weeklyLoads(sessions, end, 5);
   const w = weeks[weeks.length - 1];
   const { average } = loadCheck(weeks);
 
   // Check-ins
-  const ci = (checkins ?? []).map((c) => ({ ...c, sleep_hours: c.sleep_hours === null ? null : Number(c.sleep_hours) }));
+  const ci = ((checkins ?? []) as { date: string; back_pain: number; sleep_hours: number | string | null }[]).map((c) => ({ ...c, sleep_hours: c.sleep_hours === null ? null : Number(c.sleep_hours) }));
   const avg = (xs: number[]) => (xs.length ? Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 10) / 10 : null);
   const painAvg = avg(ci.map((c) => c.back_pain));
   const painPeak = ci.reduce<(typeof ci)[number] | null>((p, c) => (!p || c.back_pain > p.back_pain ? c : p), null);
@@ -127,7 +119,7 @@ async function SummaryContent({ searchParams }: { searchParams: PageProps<"/log/
       <main className="page space-y-5">
         <div className="print:hidden">
           <Link href="/log" className="link inline-flex items-center gap-1 text-sm">
-            <ChevronLeft className="size-4" /> Log
+            <ChevronLeft className="size-4" /> {role === "coach" ? "Training" : "Log"}
           </Link>
         </div>
         <div>

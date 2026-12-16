@@ -152,6 +152,13 @@ end $$;
 select pg_temp.check((select count(*) from public.pt_notes) = 0, 'coach cannot read PT notes');
 select pg_temp.check((select count(*) from public.checkins) = 0, 'coach cannot read check-ins');
 select pg_temp.check((select count(*) from public.sessions) = 0, 'coach cannot read sessions');
+select pg_temp.check((select count(*) from public.training_minutes((select id from public.athletes), '2026-01-01', '2026-12-31')) = 2, 'coach sees session minutes and effort for weekly load');
+select pg_temp.check((select count(*) from public.checkin_pain((select id from public.athletes), '2026-01-01', '2026-12-31')) >= 1, 'coach sees back pain scores for the weekly summary');
+reset role;
+update public.pt_notes set plain_summary = 'Plain words', plain_status = 'done' where note is not null;
+set role authenticated;
+select pg_temp.check((select count(*) from public.pt_plain_summaries((select id from public.athletes))) >= 1, 'coach sees plain-language PT summaries');
+select pg_temp.check((select count(*) from public.pt_notes) = 0, 'coach still cannot read the PT notes themselves');
 do $$ begin
   insert into public.sessions (athlete_id, kind, minutes, rpe) select id, 'game', 60, 7 from public.athletes;
   raise exception 'FAILED: coach logged a session';
@@ -195,6 +202,9 @@ select pg_temp.check((select count(*) from storage.objects) = 0, 'stranger opens
 select pg_temp.check((select count(*) from public.findings) = 0, 'stranger sees no findings');
 select pg_temp.check(public.coach_restriction(:'leia_id') is null, 'stranger gets no restriction');
 select pg_temp.check((select count(*) from public.team_directory(:'leia_id')) = 0, 'stranger sees no team names');
+select pg_temp.check((select count(*) from public.training_minutes(:'leia_id', '2026-01-01', '2026-12-31')) = 0, 'stranger sees no training');
+select pg_temp.check((select count(*) from public.checkin_pain(:'leia_id', '2026-01-01', '2026-12-31')) = 0, 'stranger sees no back pain');
+select pg_temp.check((select count(*) from public.pt_plain_summaries(:'leia_id')) = 0, 'stranger sees no PT summaries');
 
 reset role;
 select 'ALL RLS CHECKS PASSED';
