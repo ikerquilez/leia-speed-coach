@@ -9,7 +9,7 @@ function items(role: Role) {
   return [
     { href: "/", label: "Home", Icon: HomeIcon },
     { href: "/clips", label: role === "coach" ? "Review" : "Clips", Icon: ClipsIcon },
-    ...(role === "coach" ? [] : [{ href: "/log", label: "Log", Icon: LogIcon }]),
+    { href: "/log", label: role === "coach" ? "Training" : "Log", Icon: LogIcon },
     { href: "/profile", label: "Profile", Icon: ProfileIcon },
     { href: "/coaches", label: "Coaches", Icon: CoachesIcon },
     ...(role === "admin" ? [{ href: "/team", label: "Team", Icon: TeamIcon }] : []),

@@ -6,6 +6,7 @@ import { ChevronRight } from "@/components/icons";
 import { getCurrentMembership } from "@/lib/team";
 import {
   addDays,
+  fetchTrainingRows,
   painLevel,
   SESSION_CHIP,
   SESSION_LABEL,
@@ -179,13 +180,45 @@ function TodayCheckin({
   );
 }
 
+/** Coaches see weekly load and the weekly summary, but not check-ins, session notes or PT notes. */
+function CoachTraining({ athleteName, weeks }: { athleteName: string; weeks: ReturnType<typeof weeklyLoads> }) {
+  const first = athleteName.split(" ")[0];
+  return (
+    <>
+      <AppHeader athleteName={athleteName} role="coach" />
+      <main className="page space-y-6">
+        <div>
+          <p className="eyebrow">{first}&apos;s training</p>
+          <h1 className="page-title">Weekly load</h1>
+        </div>
+        <nav aria-label="More tracking" className="grid grid-cols-2 gap-3">
+          <Link href="/tests" className="card flex items-center justify-between gap-2 py-3 hover:bg-surface-2">
+            <span className="font-medium">Speed tests</span>
+            <ChevronRight className="size-5 text-muted" />
+          </Link>
+          <Link href="/log/summary" className="card flex items-center justify-between gap-2 py-3 hover:bg-surface-2">
+            <span className="font-medium">Weekly summary</span>
+            <ChevronRight className="size-5 text-muted" />
+          </Link>
+        </nav>
+        <LoadChart weeks={weeks} />
+      </main>
+    </>
+  );
+}
+
 async function LogContent() {
   const { supabase, userId, membership } = await getCurrentMembership();
-  if (!membership || membership.role === "coach") redirect("/");
+  if (!membership) redirect("/");
 
   const { athlete, role } = membership;
   const today = todayISO();
   const from = addDays(weekStart(today), -7 * (WEEKS - 1));
+
+  if (role === "coach") {
+    const rows = await fetchTrainingRows(supabase, athlete.id, from, today);
+    return <CoachTraining athleteName={athlete.name} weeks={weeklyLoads(rows, today, WEEKS)} />;
+  }
 
   const [{ data: sessions }, { data: checkins }] = await Promise.all([
     supabase
