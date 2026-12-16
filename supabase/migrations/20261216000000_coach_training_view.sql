@@ -1,7 +1,9 @@
 -- Coaches can see weekly training load and the weekly summary, without
 -- reading the raw log. These functions return only the numbers those views
--- need: no session notes, no check-in notes, no soreness or tiredness, and
--- never PT notes. The sessions and checkins tables stay closed to coaches.
+-- need: no session notes, no check-in notes, no soreness or tiredness. Of the
+-- PT's notes, coaches get only the plain-language explanation (Iker's choice,
+-- 2026-12-16), never the note itself. The sessions, checkins and pt_notes
+-- tables stay closed to coaches.
 
 create function public.training_minutes(p_athlete uuid, p_from date, p_to date)
 returns table (date date, kind text, minutes int, rpe int)
@@ -27,6 +29,21 @@ as $$
   order by c.date;
 $$;
 
+create function public.pt_plain_summaries(p_athlete uuid)
+returns table (date date, plain_summary text)
+language sql stable security definer set search_path = public
+as $$
+  select n.date, n.plain_summary
+  from public.pt_notes n
+  where n.athlete_id = p_athlete
+    and n.plain_status = 'done'
+    and nullif(btrim(n.plain_summary), '') is not null
+    and public.has_role(p_athlete, array['admin', 'athlete', 'pt', 'coach']::public.app_role[])
+  order by n.date desc, n.created_at desc;
+$$;
+
+revoke execute on function public.pt_plain_summaries(uuid) from public, anon;
+grant execute on function public.pt_plain_summaries(uuid) to authenticated;
 revoke execute on function public.training_minutes(uuid, date, date) from public, anon;
 revoke execute on function public.checkin_pain(uuid, date, date) from public, anon;
 grant execute on function public.training_minutes(uuid, date, date) to authenticated;

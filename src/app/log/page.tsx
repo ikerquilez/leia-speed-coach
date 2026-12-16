@@ -180,8 +180,19 @@ function TodayCheckin({
   );
 }
 
-/** Coaches see weekly load and the weekly summary, but not check-ins, session notes or PT notes. */
-function CoachTraining({ athleteName, weeks }: { athleteName: string; weeks: ReturnType<typeof weeklyLoads> }) {
+/**
+ * Coaches see weekly load, the weekly summary and the plain-language version of
+ * PT notes, but not check-in details, session notes or the PT's notes themselves.
+ */
+function CoachTraining({
+  athleteName,
+  weeks,
+  ptSummaries,
+}: {
+  athleteName: string;
+  weeks: ReturnType<typeof weeklyLoads>;
+  ptSummaries: { date: string; plain_summary: string }[];
+}) {
   const first = athleteName.split(" ")[0];
   return (
     <>
@@ -202,6 +213,22 @@ function CoachTraining({ athleteName, weeks }: { athleteName: string; weeks: Ret
           </Link>
         </nav>
         <LoadChart weeks={weeks} />
+        <section>
+          <h2 className="section-title mb-1">From the PT, in plain words</h2>
+          <p className="mb-3 text-xs text-muted">Plain-language versions of the physical therapist&apos;s notes, newest first.</p>
+          {ptSummaries.length === 0 ? (
+            <p className="card text-sm text-muted">Nothing yet.</p>
+          ) : (
+            <ul className="space-y-3">
+              {ptSummaries.map((n, i) => (
+                <li key={`${n.date}-${i}`} className="card">
+                  <span className="text-xs font-semibold tracking-wide text-muted uppercase">{weekdayDate(n.date)}</span>
+                  <p className="mt-2 text-sm whitespace-pre-wrap">{n.plain_summary}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </main>
     </>
   );
@@ -216,8 +243,17 @@ async function LogContent() {
   const from = addDays(weekStart(today), -7 * (WEEKS - 1));
 
   if (role === "coach") {
-    const rows = await fetchTrainingRows(supabase, athlete.id, from, today);
-    return <CoachTraining athleteName={athlete.name} weeks={weeklyLoads(rows, today, WEEKS)} />;
+    const [rows, { data: ptSummaries }] = await Promise.all([
+      fetchTrainingRows(supabase, athlete.id, from, today),
+      supabase.rpc("pt_plain_summaries", { p_athlete: athlete.id }),
+    ]);
+    return (
+      <CoachTraining
+        athleteName={athlete.name}
+        weeks={weeklyLoads(rows, today, WEEKS)}
+        ptSummaries={((ptSummaries ?? []) as { date: string; plain_summary: string }[]).slice(0, 10)}
+      />
+    );
   }
 
   const [{ data: sessions }, { data: checkins }] = await Promise.all([
